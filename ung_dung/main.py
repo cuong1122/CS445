@@ -6,12 +6,16 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from ung_dung.api.tuyen.phong import router as router_phong
 from ung_dung.api.tuyen.danh_muc import router as router_danh_muc
 from ung_dung.api.tuyen.xac_thuc import router as router_xac_thuc
+from ung_dung.api.tuyen.dat_lich import router as router_dat_lich
+from ung_dung.api.tuyen.hop_dong import router as router_hop_dong
+from ung_dung.api.tuyen.chi_phi import router as router_chi_phi
 
 ung_dung = FastAPI(
     title="Hệ thống quản lý phòng trọ",
     version="1.0.0",
 )
-
+ung_dung.include_router(router_dat_lich)
+ung_dung.include_router(router_chi_phi)
 # Cấu hình thư mục tài nguyên tĩnh
 ung_dung.mount("/tai-nguyen", StaticFiles(directory="tai_nguyen"), name="tai_nguyen")
 ung_dung.include_router(router_phong)
@@ -23,6 +27,8 @@ ung_dung.include_router(router_xac_thuc)
 
 # --- CÁC ROUTE GIAO DIỆN ---
 
+ung_dung.include_router(router_hop_dong)
+
 
 @ung_dung.get("/quan-ly-phong", response_class=HTMLResponse)
 async def giao_dien_quan_ly_phong(request: Request):
@@ -32,9 +38,9 @@ async def giao_dien_quan_ly_phong(request: Request):
 
 
 @ung_dung.get("/", response_class=HTMLResponse)
-async def trang_chu(request: Request):
-    """Tự động chuyển hướng về trang đăng nhập"""
-    return RedirectResponse(url="/dang-nhap")
+async def trang_chu():
+    # Chuyển hướng về trang Tìm phòng thay vì Đăng nhập
+    return RedirectResponse(url="/tim-phong")
 
 
 @ung_dung.get("/dang-nhap", response_class=HTMLResponse)
@@ -72,4 +78,74 @@ async def giao_dien_dang_ky(request: Request):
 async def giao_dien_dashboard(request: Request):
     return giao_dien.TemplateResponse(
         request=request, name="dashboard.html", context={}
+    )
+
+
+@ung_dung.get("/admin-duyet-tin", response_class=HTMLResponse)
+async def giao_dien_admin_duyet_tin(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="admin_duyet_tin.html", context={}
+    )
+
+
+@ung_dung.get("/tim-phong", response_class=HTMLResponse)
+async def giao_dien_tim_phong(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="tim_phong.html", context={}
+    )
+
+
+@ung_dung.get("/quan-ly-lich-hen", response_class=HTMLResponse)
+async def giao_dien_quan_ly_lich_hen(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="quan_ly_lich_hen.html", context={}
+    )
+
+
+@ung_dung.get("/lich-hen-cua-toi", response_class=HTMLResponse)
+async def giao_dien_lich_hen(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="lich_hen_cua_toi.html", context={}
+    )
+
+
+@ung_dung.get("/quan-ly-hop-dong", response_class=HTMLResponse)
+async def giao_dien_hop_dong(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="quan_ly_hop_dong.html", context={}
+    )
+
+
+@ung_dung.get("/quan-ly-chi-phi", response_class=HTMLResponse)
+async def giao_dien_chi_phi(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="quan_ly_chi_phi.html", context={}
+    )
+
+
+@ung_dung.get("/hoa-don-cua-toi", response_class=HTMLResponse)
+async def giao_dien_hoa_don(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="hoa_don_cua_toi.html", context={}
+    )
+
+
+@ung_dung.get("/ho-so-ca-nhan", response_class=HTMLResponse)
+async def giao_dien_ho_so(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="ho_so_ca_nhan.html", context={}
+    )
+
+
+@ung_dung.get("/phong-chi-tiet/{ma_phong}", response_class=HTMLResponse)
+async def view_chi_tiet_phong(request: Request, ma_phong: int):
+    return giao_dien.TemplateResponse(
+        request=request, name="chi_tiet_phong.html", context={"ma_phong": ma_phong}
+    )
+
+
+@ung_dung.get("/doi-mat-khau", response_class=HTMLResponse)
+async def view_doi_mat_khau(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="doi_mat_khau.html", context={}
     )

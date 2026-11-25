@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Trọ Xanh{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <!-- SweetAlert2 (Thư viện thông báo) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Cấu hình màu sắc chung -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { DEFAULT: '#0284c7', hover: '#0369a1', light: '#e0f2fe' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; color: #0f172a; font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { display: none; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- HEADER CHUNG (Có thể tùy biến bằng block) -->
+    {% block header %}
+    <header class="w-full bg-white border-b border-slate-100 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="/tim-phong" class="flex items-center gap-3 cursor-pointer">
+                <div class="w-11 h-11 bg-brand rounded-xl flex items-center justify-center text-white shadow-sm">
+                    <span class="material-symbols-outlined text-[24px]">home_work</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xl font-bold text-slate-900 leading-none">Trọ Xanh</span>
+                    <span class="text-xs text-slate-500 mt-1">Cổng nhà trọ sinh viên</span>
+                </div>
+            </a>
+
+            <!-- Menu (Có thể ẩn/hiện tùy trang) -->
+            <nav class="hidden md:flex items-center gap-8 text-[15px] font-medium text-slate-700">
+                <a href="/tim-phong" class="hover:text-brand transition-colors">Trang chủ</a>
+                <a href="/tim-phong" class="hover:text-brand transition-colors">Tìm phòng trọ</a>
+                <a href="/lich-hen-cua-toi" class="hover:text-brand transition-colors">Lịch hẹn</a>
+                <a href="/hoa-don-cua-toi" class="hover:text-brand transition-colors">Hóa đơn</a>
+            </nav>
+
+            <!-- User Actions (Được JS cập nhật dựa trên trạng thái đăng nhập) -->
+            <div id="user-actions" class="flex items-center gap-3">
+                <!-- Sẽ render nút Đăng nhập / Avatar bằng JS ở các trang con -->
+            </div>
+        </div>
+    </header>
+    {% endblock %}
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="flex-1 flex flex-col relative">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- FOOTER CHUNG -->
+    <footer class="w-full border-t border-slate-200 bg-white py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+            <div>© 2026 Trọ Xanh Housing. Cổng thông tin & Quản lý phòng trọ sinh viên.</div>
+            <div class="flex items-center gap-6">
+                <a href="#" class="hover:text-slate-800">Điều khoản</a>
+                <a href="#" class="hover:text-slate-800">Bảo mật</a>
+                <a href="#" class="hover:text-slate-800">Liên hệ</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- SCRIPT CHUNG -->
+    <script>
+        // 1. Xử lý hiển thị User / Nút Đăng nhập
+        document.addEventListener("DOMContentLoaded", function() {
+            const token = localStorage.getItem('access_token');
+            const userActions = document.getElementById('user-actions');
+            
+            if (userActions) {
+                if (token) {
+                    // Nếu có token -> Hiển thị Dashboard & Avatar
+                    userActions.innerHTML = `
+                        <a href="/dashboard" class="text-sm font-semibold text-brand hover:bg-brand-light px-4 py-2 rounded-lg transition-colors">Dashboard</a>
+                        <a href="/ho-so-ca-nhan" class="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center shadow-sm hover:opacity-90 transition">
+                            <span class="material-symbols-outlined text-[20px]">person</span>
+                        </a>
+                    `;
+                } else {
+                    // Nếu không có token -> Hiển thị Đăng nhập / Đăng ký
+                    userActions.innerHTML = `
+                        <a href="/dang-nhap" class="text-sm font-medium text-slate-700 hover:text-brand px-4 py-2">Đăng nhập</a>
+                        <a href="/dang-ky" class="bg-brand hover:bg-brand-hover text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-all">Đăng ký</a>
+                    `;
+                }
+            }
+        });
+
+        // 2. HỆ THỐNG THÔNG BÁO (TOAST & ALERT) DÙNG CHUNG
+        function thongBao(type, message) {
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+                didOpen: (toast) => {
+                    toast.addEventListener('mouseenter', Swal.stopTimer)
+                    toast.addEventListener('mouseleave', Swal.resumeTimer)
+                }
+            });
+
+            Toast.fire({
+                icon: type, // 'success', 'error', 'warning', 'info'
+                title: message
+            });
+        }
+
+        async function xacNhanHanhDong(title, text, confirmText = 'Đồng ý', isDanger = false) {
+            const result = await Swal.fire({
+                title: title,
+                text: text,
+                icon: isDanger ? 'warning' : 'question',
+                showCancelButton: true,
+                confirmButtonColor: isDanger ? '#ef4444' : '#0284c7',
+                cancelButtonColor: '#94a3b8',
+                confirmButtonText: confirmText,
+                cancelButtonText: 'Hủy bỏ'
+            });
+            return result.isConfirmed;
+        }
+    </script>
+    
+    <!-- BLOCK JS CHO TỪNG TRANG (Chỉ để 1 lần duy nhất) -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

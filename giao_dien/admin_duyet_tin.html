@@ -1,0 +1,155 @@
+{% extends "co_ban.html" %}
+
+{% block title %}Duyệt tin đăng - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto w-full px-6 py-10">
+    
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Khu vực Quản trị viên</h1>
+            <p class="text-sm text-slate-500 mt-1">Phê duyệt các tin đăng phòng trọ mới từ chủ trọ</p>
+        </div>
+        <div class="bg-amber-100 text-amber-700 px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">info</span>
+            Các tin đăng chờ duyệt
+        </div>
+    </div>
+
+    <!-- Bảng danh sách chờ duyệt -->
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-sm font-semibold border-b border-slate-200">
+                        <th class="py-4 px-6">Hình ảnh</th>
+                        <th class="py-4 px-6">Mã Phòng</th>
+                        <th class="py-4 px-6">Tiêu đề & Địa chỉ</th>
+                        <th class="py-4 px-6">Giá / Diện tích</th>
+                        <th class="py-4 px-6 text-right">Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="bang-cho-duyet" class="divide-y divide-slate-100 text-sm">
+                    <tr><td colspan="5" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    if (!token) window.location.href = '/dang-nhap';
+
+    document.addEventListener("DOMContentLoaded", taiDanhSachChoDuyet);
+
+    async function taiDanhSachChoDuyet() {
+        try {
+            const response = await fetch('/phong/cho-duyet', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            
+            if (!response.ok) {
+                alert("Bạn không có quyền truy cập trang này!");
+                window.location.href = '/dashboard';
+                return;
+            }
+
+            const data = await response.json();
+            const tbody = document.getElementById('bang-cho-duyet');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="5" class="text-center py-16">
+                        <span class="material-symbols-outlined text-6xl text-slate-300 mb-3">task</span>
+                        <p class="text-lg font-medium text-slate-600">Tuyệt vời! Không có tin nào đang chờ duyệt.</p>
+                        <p class="text-slate-400 mt-1">Hệ thống đã được dọn dẹp sạch sẽ.</p>
+                    </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            data.forEach(phong => {
+                const gia = new Intl.NumberFormat('vi-VN').format(phong.gia_thue);
+                
+                // Hiển thị ảnh thumbnail
+                const imgHtml = phong.anh_chinh 
+                    ? `<img src="${phong.anh_chinh}" class="w-16 h-16 rounded-lg object-cover border border-slate-200 shadow-sm">` 
+                    : `<div class="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 border border-slate-200"><span class="material-symbols-outlined">image</span></div>`;
+
+                tbody.innerHTML += `
+                    <tr id="row-${phong.ma_phong}" class="hover:bg-slate-50/50 transition">
+                        <td class="py-4 px-6">
+                            ${imgHtml}
+                        </td>
+                        <td class="py-4 px-6 font-bold text-slate-800">#${phong.ma_phong}</td>
+                        <td class="py-4 px-6">
+                            <div class="font-bold text-slate-800 line-clamp-1 max-w-[250px]">${phong.tieu_de}</div>
+                            <div class="text-xs text-slate-500 mt-1 flex items-center gap-1 line-clamp-1 max-w-[250px]">
+                                <span class="material-symbols-outlined text-[14px]">location_on</span> ${phong.dia_chi}
+                            </div>
+                            <div class="text-xs text-slate-400 mt-1 italic line-clamp-1 max-w-[250px]">${phong.mo_ta || 'Không có mô tả'}</div>
+                        </td>
+                        <td class="py-4 px-6">
+                            <div class="font-bold text-brand">${gia} đ</div>
+                            <div class="text-xs text-slate-500 mt-1">${phong.dien_tich_m2} m²</div>
+                        </td>
+                        <td class="py-4 px-6 text-right space-y-2">
+                            <button onclick="xuLyDuyet(${phong.ma_phong}, 'APPROVED')" class="w-full flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">check_circle</span> Duyệt
+                            </button>
+                            <button onclick="xuLyDuyet(${phong.ma_phong}, 'REJECTED')" class="w-full flex items-center justify-center gap-1.5 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-xs font-semibold transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">cancel</span> Từ chối
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        } catch (error) {
+            console.error("Lỗi:", error);
+        }
+    }
+
+        async function xuLyDuyet(maPhong, trangThai) {
+        const hanhDong = trangThai === 'APPROVED' ? 'Duyệt' : 'Từ chối';
+        const isDanger = trangThai === 'REJECTED';
+        
+        // 1. Gọi hộp thoại xác nhận xịn xò thay vì confirm() mặc định
+        const dongY = await xacNhanHanhDong(
+            `Xác nhận ${hanhDong} tin đăng?`, 
+            `Bạn có chắc chắn muốn ${hanhDong.toLowerCase()} tin đăng #${maPhong} không?`,
+            `Đúng, ${hanhDong}`,
+            isDanger
+        );
+
+        if (!dongY) return; // Nếu người dùng bấm Hủy
+
+        try {
+            const response = await fetch(`/phong/${maPhong}/duyet?trang_thai_moi=${trangThai}`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+
+            if (response.ok) {
+                // 2. Hiển thị thông báo thành công dạng Toast
+                thongBao('success', `Đã ${hanhDong.toLowerCase()} tin đăng #${maPhong} thành công!`);
+                
+                // Xóa dòng với hiệu ứng mờ dần
+                const row = document.getElementById(`row-${maPhong}`);
+                if (row) {
+                    row.style.opacity = '0';
+                    row.style.transition = 'opacity 0.3s ease';
+                    setTimeout(() => row.remove(), 300);
+                }
+            } else {
+                const err = await response.json();
+                thongBao('error', 'Lỗi: ' + (err.detail || "Không thể cập nhật"));
+            }
+        } catch (error) {
+            thongBao('error', "Lỗi kết nối đến server!");
+        }
+    }
+</script>
+{% endblock %}

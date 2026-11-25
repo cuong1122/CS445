@@ -1,0 +1,269 @@
+{% extends "co_ban.html" %}
+
+{% block title %}Chi tiết phòng - Trọ Xanh{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 flex-1" id="page-content">
+    <!-- Loading state -->
+    <div id="loading" class="flex flex-col items-center justify-center py-20 text-slate-400">
+        <span class="material-symbols-outlined animate-spin text-5xl mb-4">sync</span>
+        <p>Đang tải thông tin phòng...</p>
+    </div>
+
+    <!-- Nội dung chính (Ẩn lúc đầu) -->
+    <div id="main-content" class="hidden">
+        <!-- Breadcrumb -->
+        <nav class="flex text-sm text-slate-500 mb-6">
+            <a href="/tim-phong" class="hover:text-brand transition">Tìm phòng</a>
+            <span class="material-symbols-outlined text-[16px] mx-1">chevron_right</span>
+            <span class="text-slate-800 font-medium truncate" id="bc-tieu-de"></span>
+        </nav>
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <!-- CỘT TRÁI: ẢNH & MÔ TẢ -->
+            <div class="lg:w-2/3 space-y-6">
+                <!-- Khung ảnh chính -->
+                <div class="bg-slate-200 rounded-2xl overflow-hidden h-[400px] relative shadow-sm border border-slate-200">
+                    <img id="anh-chinh" src="" alt="Ảnh phòng" class="w-full h-full object-cover transition-opacity duration-300">
+                    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4 flex justify-between items-end">
+                        <span class="text-white text-sm font-medium flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[18px]">photo_library</span>
+                            <span id="so-luong-anh">0 ảnh</span>
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Danh sách ảnh nhỏ (Thumbnails) -->
+                <div class="flex gap-3 overflow-x-auto pb-2" id="danh-sach-thumb">
+                    <!-- JS render -->
+                </div>
+
+                <!-- Thông tin chi tiết -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Thông tin mô tả</h3>
+                    <p class="text-slate-600 leading-relaxed whitespace-pre-line" id="mo-ta"></p>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: GIÁ & LIÊN HỆ -->
+            <div class="lg:w-1/3 space-y-6">
+                <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm sticky top-24">
+                    <h1 class="text-2xl font-bold text-slate-900 leading-tight mb-2" id="tieu-de"></h1>
+                    <p class="text-slate-500 text-sm flex items-start gap-1 mb-4">
+                        <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">location_on</span>
+                        <span id="dia-chi"></span>
+                    </p>
+                    
+                    <div class="bg-slate-50 p-4 rounded-xl mb-6">
+                        <div class="text-sm text-slate-500 mb-1">Giá thuê hàng tháng</div>
+                        <div class="text-3xl font-bold text-brand mb-3" id="gia-thue"></div>
+                        
+                        <div class="grid grid-cols-2 gap-4 border-t border-slate-200 pt-3">
+                            <div>
+                                <div class="text-xs text-slate-500">Diện tích</div>
+                                <div class="font-semibold text-slate-800" id="dien-tich"></div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">Số người tối đa</div>
+                                <div class="font-semibold text-slate-800" id="so-nguoi"></div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">Tiền cọc</div>
+                                <div class="font-semibold text-slate-800" id="tien-coc"></div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">Trạng thái</div>
+                                <div class="font-semibold text-emerald-600" id="trang-thai"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nút hành động -->
+                    <button onclick="moModalDatLich()" class="w-full bg-brand hover:bg-brand-hover text-white font-bold text-lg py-3 rounded-xl shadow-md transition mb-3 flex justify-center items-center gap-2">
+                        <span class="material-symbols-outlined">calendar_month</span>
+                        Đặt lịch xem phòng
+                    </button>
+
+                    <!-- Thông tin chủ trọ -->
+                    <div class="border-t border-slate-100 pt-5 mt-5">
+                        <div class="text-sm font-semibold text-slate-700 mb-3">Thông tin liên hệ</div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full bg-brand-light text-brand flex items-center justify-center font-bold text-xl overflow-hidden" id="chu-tro-avatar">
+                                <!-- Avatar -->
+                            </div>
+                            <div>
+                                <div class="font-bold text-slate-800" id="chu-tro-ten"></div>
+                                <div class="text-sm text-slate-500">Chủ trọ</div>
+                            </div>
+                        </div>
+                        <a id="chu-tro-sdt-link" href="#" class="mt-4 w-full border-2 border-brand text-brand font-semibold py-2.5 rounded-xl flex justify-center items-center gap-2 hover:bg-brand-light transition">
+                            <span class="material-symbols-outlined">call</span> <span id="chu-tro-sdt"></span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Đặt lịch (Giống trang Tìm phòng) -->
+<div id="modal-dat-lich" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-in">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <h3 class="font-bold text-lg text-slate-800">Đặt lịch xem phòng</h3>
+            <button onclick="dongModalDatLich()" class="text-slate-400 hover:text-slate-700 transition">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form id="form-dat-lich" onsubmit="guiDatLich(event)" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên liên hệ <span class="text-red-500">*</span></label>
+                <input type="text" id="dl-ten" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Số điện thoại <span class="text-red-500">*</span></label>
+                <input type="tel" id="dl-sdt" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ngày & Giờ hẹn <span class="text-red-500">*</span></label>
+                <input type="datetime-local" id="dl-ngay-hen" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ghi chú</label>
+                <textarea id="dl-ghi-chu" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition"></textarea>
+            </div>
+            <div class="pt-2 flex gap-3">
+                <button type="button" onclick="dongModalDatLich()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition">Hủy</button>
+                <button type="submit" class="flex-1 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-medium rounded-xl shadow-sm transition">Gửi yêu cầu</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Lấy mã phòng từ Jinja2 truyền sang
+    const maPhong = {{ ma_phong }};
+    const token = localStorage.getItem('access_token');
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const res = await fetch(`/phong/${maPhong}/chi-tiet`);
+            if (!res.ok) {
+                alert("Phòng không tồn tại hoặc đã bị xóa!");
+                window.location.href = '/tim-phong';
+                return;
+            }
+            const phong = await res.json();
+            
+            // Render text
+            document.getElementById('bc-tieu-de').innerText = phong.tieu_de;
+            document.getElementById('tieu-de').innerText = phong.tieu_de;
+            document.getElementById('dia-chi').innerText = phong.dia_chi;
+            document.getElementById('mo-ta').innerText = phong.mo_ta;
+            
+            // Render thông số
+            document.getElementById('gia-thue').innerText = new Intl.NumberFormat('vi-VN').format(phong.gia_thue) + " đ";
+            document.getElementById('tien-coc').innerText = new Intl.NumberFormat('vi-VN').format(phong.tien_coc) + " đ";
+            document.getElementById('dien-tich').innerText = phong.dien_tich_m2 + " m²";
+            document.getElementById('so-nguoi').innerText = phong.so_nguoi_toi_da + " người";
+            document.getElementById('trang-thai').innerText = phong.trang_thai_phong === 'AVAILABLE' ? "Còn trống" : "Đã thuê";
+
+            // Render Chủ trọ
+            document.getElementById('chu-tro-ten').innerText = phong.chu_tro.ho_ten;
+            document.getElementById('chu-tro-sdt').innerText = phong.chu_tro.so_dien_thoai;
+            document.getElementById('chu-tro-sdt-link').href = `tel:${phong.chu_tro.so_dien_thoai}`;
+            
+            const avatarBox = document.getElementById('chu-tro-avatar');
+            if (phong.chu_tro.avatar) {
+                avatarBox.innerHTML = `<img src="${phong.chu_tro.avatar}" class="w-full h-full object-cover">`;
+            } else {
+                avatarBox.innerText = phong.chu_tro.ho_ten.charAt(0).toUpperCase();
+            }
+
+            // Render Hình ảnh
+            const dsAnh = phong.danh_sach_anh;
+            document.getElementById('so-luong-anh').innerText = dsAnh.length + " ảnh";
+            
+            if (dsAnh.length > 0) {
+                document.getElementById('anh-chinh').src = dsAnh[0];
+                const thumbBox = document.getElementById('danh-sach-thumb');
+                dsAnh.forEach((anh, index) => {
+                    thumbBox.innerHTML += `
+                        <img src="${anh}" onclick="doiAnh(this, '${anh}')" 
+                             class="w-20 h-20 object-cover rounded-lg cursor-pointer border-2 ${index === 0 ? 'border-brand' : 'border-transparent'} hover:border-brand transition-all shrink-0">
+                    `;
+                });
+            } else {
+                document.getElementById('anh-chinh').src = "https://placehold.co/800x600/e2e8f0/64748b?text=Chua+Co+Anh";
+            }
+
+            // Hiển thị nội dung
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('main-content').classList.remove('hidden');
+
+        } catch (error) {
+            console.error("Lỗi:", error);
+        }
+    });
+
+    // Đổi ảnh chính khi click thumbnail
+    function doiAnh(el, src) {
+        document.getElementById('anh-chinh').src = src;
+        // Reset viền tất cả ảnh nhỏ
+        document.querySelectorAll('#danh-sach-thumb img').forEach(img => {
+            img.classList.remove('border-brand');
+            img.classList.add('border-transparent');
+        });
+        // Thêm viền cho ảnh được chọn
+        el.classList.remove('border-transparent');
+        el.classList.add('border-brand');
+    }
+
+    // --- LOGIC ĐẶT LỊCH ---
+    function moModalDatLich() {
+        if (!token) {
+            alert("Vui lòng đăng nhập để đặt lịch!");
+            window.location.href = '/dang-nhap';
+            return;
+        }
+        document.getElementById('modal-dat-lich').classList.remove('hidden');
+        document.getElementById('modal-dat-lich').classList.add('flex');
+    }
+
+    function dongModalDatLich() {
+        document.getElementById('modal-dat-lich').classList.add('hidden');
+        document.getElementById('modal-dat-lich').classList.remove('flex');
+    }
+
+    async function guiDatLich(event) {
+        event.preventDefault();
+        const duLieu = {
+            ten_lien_he: document.getElementById('dl-ten').value,
+            sdt_lien_he: document.getElementById('dl-sdt').value,
+            ngay_hen: new Date(document.getElementById('dl-ngay-hen').value).toISOString(),
+            ghi_chu: document.getElementById('dl-ghi-chu').value
+        };
+
+        try {
+            const response = await fetch(`/dat-lich/${maPhong}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify(duLieu)
+            });
+
+            if (response.ok) {
+                alert("Gửi yêu cầu thành công! Chủ trọ sẽ sớm liên hệ với bạn.");
+                dongModalDatLich();
+            } else {
+                const err = await response.json();
+                alert("Lỗi: " + (err.detail || "Không thể đặt lịch"));
+            }
+        } catch (error) {
+            alert("Lỗi kết nối server!");
+        }
+    }
+</script>
+{% endblock %}

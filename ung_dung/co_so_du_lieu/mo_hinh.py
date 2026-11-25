@@ -1,5 +1,6 @@
 import enum
 from datetime import datetime
+from sqlalchemy.orm import relationship
 from sqlalchemy import (
     BigInteger,
     DateTime,
@@ -9,10 +10,24 @@ from sqlalchemy import (
     String,
     func,
 )
+from datetime import date, datetime  # Thêm 'date' vào đây
 from sqlalchemy import Numeric, SmallInteger, Text, ForeignKey
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from decimal import Decimal
-from sqlalchemy import BigInteger, DateTime, Enum as SQLEnum, Index, String, func
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    Date,
+    Enum as SQLEnum,
+    ForeignKey,
+    Identity,
+    Index,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ung_dung.co_so_du_lieu.ket_noi import CoSoMoHinh
@@ -95,7 +110,10 @@ class Phong(CoSoMoHinh):
     ma_khu_vuc: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("danh_muc.ma_danh_muc"), nullable=False
     )
-
+    # Mối quan hệ 1-nhiều với bảng ảnh
+    danh_sach_anh = relationship(
+        "AnhPhong", backref="phong", cascade="all, delete-orphan"
+    )
     tieu_de: Mapped[str] = mapped_column(String(200), nullable=False)
     mo_ta: Mapped[str | None] = mapped_column(Text, nullable=True)
     dia_chi: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -148,3 +166,126 @@ class DanhMuc(CoSoMoHinh):
     ma_danh_muc_cha: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     mo_ta: Mapped[str | None] = mapped_column(Text, nullable=True)
     dang_su_dung: Mapped[bool] = mapped_column(default=True)
+
+
+class TrangThaiDatLich(str, enum.Enum):
+    PENDING = "PENDING"
+    CONFIRMED = "CONFIRMED"
+    REJECTED = "REJECTED"
+
+
+class DatLich(CoSoMoHinh):
+    __tablename__ = "dat_lich"
+
+    ma_dat_lich: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_phong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("phong.ma_phong"), nullable=False
+    )
+    ma_nguoi_thue: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("nguoi_dung.ma_nguoi_dung"), nullable=True
+    )
+
+    ten_lien_he: Mapped[str] = mapped_column(String(100), nullable=False)
+    sdt_lien_he: Mapped[str] = mapped_column(String(15), nullable=False)
+    ngay_hen: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    ghi_chu: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    trang_thai: Mapped[TrangThaiDatLich] = mapped_column(
+        SQLEnum(TrangThaiDatLich, name="trang_thai_dat_lich_enum"),
+        nullable=False,
+        default=TrangThaiDatLich.PENDING,
+    )
+    phan_hoi_chu_tro: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+
+class TrangThaiHopDong(str, enum.Enum):
+    ACTIVE = "ACTIVE"
+    ENDED = "ENDED"
+    CANCELLED = "CANCELLED"
+
+
+class HopDong(CoSoMoHinh):
+    __tablename__ = "hop_dong"
+
+    ma_hop_dong: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_phong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("phong.ma_phong"), nullable=False
+    )
+    ma_nguoi_thue: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("nguoi_dung.ma_nguoi_dung"), nullable=False
+    )
+
+    ngay_bat_dau: Mapped[date] = mapped_column(
+        Date, nullable=False
+    )  # Chú ý import Date từ sqlalchemy
+    ngay_ket_thuc: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+    gia_thue_chot: Mapped[Decimal] = mapped_column(Numeric(12, 0), nullable=False)
+    tien_coc_chot: Mapped[Decimal] = mapped_column(
+        Numeric(12, 0), nullable=False, default=0
+    )
+
+    trang_thai: Mapped[TrangThaiHopDong] = mapped_column(
+        SQLEnum(TrangThaiHopDong, name="trang_thai_hop_dong_enum"),
+        nullable=False,
+        default=TrangThaiHopDong.ACTIVE,
+    )
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+
+class ChiPhi(CoSoMoHinh):
+    __tablename__ = "chi_phi"
+
+    ma_chi_phi: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_hop_dong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("hop_dong.ma_hop_dong"), nullable=False
+    )
+
+    # Ngày 1 của tháng tính phí (VD: 2026-11-01)
+    thang_tinh_phi: Mapped[date] = mapped_column(Date, nullable=False)
+
+    tien_phong: Mapped[Decimal] = mapped_column(Numeric(12, 0), nullable=False)
+    tien_dien: Mapped[Decimal] = mapped_column(
+        Numeric(12, 0), nullable=False, default=0
+    )
+    tien_nuoc: Mapped[Decimal] = mapped_column(
+        Numeric(12, 0), nullable=False, default=0
+    )
+    phi_khac: Mapped[Decimal] = mapped_column(Numeric(12, 0), nullable=False, default=0)
+
+    ngay_thanh_toan: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )  # Null = chưa thanh toán
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    # Tự động tính tổng tiền khi lấy dữ liệu (tương tự View v_chi_phi trong SQL của bạn)
+    @property
+    def tong_tien(self) -> Decimal:
+        return self.tien_phong + self.tien_dien + self.tien_nuoc + self.phi_khac
+
+
+class AnhPhong(CoSoMoHinh):
+    __tablename__ = "anh_phong"
+
+    ma_anh: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_phong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("phong.ma_phong", ondelete="CASCADE"), nullable=False
+    )
+    duong_dan_anh: Mapped[str] = mapped_column(String(255), nullable=False)
+    la_anh_chinh: Mapped[bool] = mapped_column(default=False)
+    thu_tu: Mapped[int] = mapped_column(default=0)

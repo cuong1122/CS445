@@ -1,0 +1,84 @@
+{% extends "co_ban.html" %}
+
+{% block title %}Lịch hẹn của tôi - Trọ Xanh{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto w-full px-6 py-10">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Lịch sử đặt lịch</h1>
+        <p class="text-sm text-slate-500 mt-1">Theo dõi trạng thái các lịch hẹn xem phòng của bạn</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-sm font-semibold border-b border-slate-200">
+                        <th class="py-4 px-6">Mã phòng</th>
+                        <th class="py-4 px-6">Thời gian hẹn</th>
+                        <th class="py-4 px-6">Trạng thái</th>
+                        <th class="py-4 px-6">Phản hồi từ Chủ trọ</th>
+                    </tr>
+                </thead>
+                <tbody id="bang-lich-hen" class="divide-y divide-slate-100 text-sm">
+                    <tr><td colspan="4" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    if (!token) window.location.href = '/dang-nhap';
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const res = await fetch('/dat-lich/nguoi-thue', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = await res.json();
+            const tbody = document.getElementById('bang-lich-hen');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="4" class="text-center py-16">
+                        <span class="material-symbols-outlined text-5xl text-slate-300 mb-3">event_note</span>
+                        <p class="text-slate-500">Bạn chưa đặt lịch hẹn nào.</p>
+                        <a href="/tim-phong" class="inline-block mt-4 px-5 py-2 bg-brand text-white rounded-lg text-sm font-medium hover:bg-brand-hover transition">Tìm phòng ngay</a>
+                    </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            data.forEach(item => {
+                const ngay = new Date(item.ngay_hen).toLocaleString('vi-VN');
+                
+                let badge = '';
+                if (item.trang_thai === 'PENDING') {
+                    badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Chờ xác nhận</span>`;
+                } else if (item.trang_thai === 'CONFIRMED') {
+                    badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã xác nhận</span>`;
+                } else {
+                    badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Bị từ chối</span>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50/50 transition">
+                        <td class="py-4 px-6">
+                            <a href="/phong-chi-tiet/${item.ma_phong}" class="font-bold text-brand hover:underline">Phòng #${item.ma_phong}</a>
+                        </td>
+                        <td class="py-4 px-6 text-slate-600">${ngay}</td>
+                        <td class="py-4 px-6">${badge}</td>
+                        <td class="py-4 px-6 text-slate-600">${item.phan_hoi_chu_tro || '<i>Chưa có phản hồi</i>'}</td>
+                    </tr>
+                `;
+            });
+        } catch (error) {
+            console.error("Lỗi:", error);
+        }
+    });
+</script>
+{% endblock %}

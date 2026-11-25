@@ -1,0 +1,242 @@
+{% extends "co_ban.html" %}
+
+{% block title %}Tìm phòng trọ - Trọ Xanh{% endblock %}
+
+{% block content %}
+<!-- Thanh Tìm kiếm (Sticky) -->
+<div class="bg-white border-b border-slate-200 sticky top-20 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-6 py-4">
+        <div class="flex flex-col md:flex-row gap-4 items-end">
+            <div class="flex-1 w-full">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Từ khóa</label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+                    <input type="text" id="search-tu-khoa" placeholder="Tên đường, quận, tiêu đề..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                </div>
+            </div>
+            <div class="w-full md:w-48">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Khu vực</label>
+                <select id="search-khu-vuc" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition cursor-pointer">
+                    <option value="">Tất cả khu vực</option>
+                </select>
+            </div>
+            <div class="w-full md:w-48">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Mức giá</label>
+                <select id="search-gia" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition cursor-pointer">
+                    <option value="">Mọi mức giá</option>
+                    <option value="0-2000000">Dưới 2 triệu</option>
+                    <option value="2000000-3500000">2 - 3.5 triệu</option>
+                    <option value="3500000-5000000">3.5 - 5 triệu</option>
+                    <option value="5000000-999999999">Trên 5 triệu</option>
+                </select>
+            </div>
+            <button onclick="thucHienTimKiem()" class="w-full md:w-auto px-6 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 h-[42px]">
+                <span class="material-symbols-outlined text-[18px]">filter_list</span> Lọc
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Danh sách phòng -->
+<div class="max-w-7xl mx-auto px-6 py-10 w-full flex-1">
+    <div class="flex justify-between items-end mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Khám phá phòng trọ</h1>
+            <p class="text-sm text-slate-500 mt-1" id="ket-qua-dem">Đang tải dữ liệu...</p>
+        </div>
+    </div>
+    
+    <div id="danh-sach-phong" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <!-- Thẻ phòng sẽ được render ở đây -->
+    </div>
+</div>
+
+<!-- Modal Đặt lịch -->
+<div id="modal-dat-lich" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-in">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <h3 class="font-bold text-lg text-slate-800">Đặt lịch xem phòng</h3>
+            <button onclick="dongModal()" class="text-slate-400 hover:text-slate-700 transition">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form id="form-dat-lich" onsubmit="guiDatLich(event)" class="p-6 space-y-4">
+            <input type="hidden" id="dl-ma-phong">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên liên hệ <span class="text-red-500">*</span></label>
+                <input type="text" id="dl-ten" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Số điện thoại <span class="text-red-500">*</span></label>
+                <input type="tel" id="dl-sdt" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ngày & Giờ hẹn <span class="text-red-500">*</span></label>
+                <input type="datetime-local" id="dl-ngay-hen" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ghi chú</label>
+                <textarea id="dl-ghi-chu" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition"></textarea>
+            </div>
+            <div class="pt-2 flex gap-3">
+                <button type="button" onclick="dongModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition">Hủy</button>
+                <button type="submit" class="flex-1 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-medium rounded-xl shadow-sm transition">Gửi yêu cầu</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    await taiDanhMucKhuVuc();
+    await taiDanhSachPhong();
+});
+
+async function taiDanhMucKhuVuc() {
+    try {
+        const res = await fetch('/danh-muc/khu-vuc');
+        const data = await res.json();
+        const select = document.getElementById('search-khu-vuc');
+        data.forEach(item => {
+            select.innerHTML += `<option value="${item.ma_danh_muc}">${item.ten}</option>`;
+        });
+    } catch (error) { console.error("Lỗi tải khu vực", error); }
+}
+
+async function taiDanhSachPhong(url = '/phong/') {
+    const container = document.getElementById('danh-sach-phong');
+    container.innerHTML = `
+        <div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400">
+            <span class="material-symbols-outlined animate-spin text-4xl mb-4">sync</span>
+            <p>Đang tải danh sách phòng...</p>
+        </div>`;
+    
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        document.getElementById('ket-qua-dem').innerText = `Tìm thấy ${data.length} phòng phù hợp`;
+
+        if (data.length === 0) {
+            container.innerHTML = `
+                <div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400 bg-white rounded-2xl border border-slate-100">
+                    <span class="material-symbols-outlined text-6xl mb-4 text-slate-300">search_off</span>
+                    <p class="text-lg font-medium text-slate-600">Không tìm thấy phòng nào</p>
+                    <p class="text-sm mt-1">Thử thay đổi từ khóa hoặc bộ lọc của bạn</p>
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = '';
+        data.forEach(phong => {
+            const gia = new Intl.NumberFormat('vi-VN').format(phong.gia_thue);
+            const hinhAnhHtml = phong.anh_chinh 
+                ? `<img src="${phong.anh_chinh}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">`
+                : `<div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400"><span class="material-symbols-outlined text-4xl">image</span></div>`;
+
+            container.innerHTML += `
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer" onclick="window.location.href='/phong-chi-tiet/${phong.ma_phong}'">
+                    <div class="h-48 overflow-hidden relative">
+                        ${hinhAnhHtml}
+                        <div class="absolute top-3 left-3 bg-white/90 backdrop-blur text-brand text-xs font-bold px-2.5 py-1 rounded-md shadow-sm">
+                            Còn trống
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col">
+                        <h3 class="font-bold text-slate-800 text-base line-clamp-2 leading-snug group-hover:text-brand transition-colors">${phong.tieu_de}</h3>
+                        <p class="text-sm text-slate-500 mt-2 flex items-center gap-1 line-clamp-1">
+                            <span class="material-symbols-outlined text-[16px] text-slate-400">location_on</span> ${phong.dia_chi}
+                        </p>
+                        
+                        <div class="flex items-center gap-3 mt-3 text-xs text-slate-600 bg-slate-50 w-fit px-3 py-1.5 rounded-lg">
+                            <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">square_foot</span> ${phong.dien_tich_m2} m²</span>
+                            <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">group</span> ${phong.so_nguoi_toi_da || '?'} người</span>
+                        </div>
+
+                        <div class="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
+                            <div class="text-brand font-bold text-lg">${gia} <span class="text-xs font-normal text-slate-500">đ/tháng</span></div>
+                            <button onclick="event.stopPropagation(); datLichXemPhong(${phong.ma_phong})" class="px-3 py-1.5 bg-brand-light text-brand font-semibold text-xs rounded-lg hover:bg-brand hover:text-white transition-colors">
+                                Đặt lịch
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    } catch (error) {
+        console.error("Lỗi tải danh sách phòng:", error);
+        container.innerHTML = '<p class="col-span-full text-center text-red-500">Lỗi kết nối đến server!</p>';
+    }
+}
+
+function thucHienTimKiem() {
+    const tuKhoa = document.getElementById('search-tu-khoa').value.trim();
+    const khuVuc = document.getElementById('search-khu-vuc').value;
+    const gia = document.getElementById('search-gia').value;
+
+    let queryParams = new URLSearchParams();
+    if (tuKhoa) queryParams.append('tu_khoa', tuKhoa);
+    if (khuVuc) queryParams.append('ma_khu_vuc', khuVuc);
+    
+    if (gia) {
+        const [min, max] = gia.split('-');
+        queryParams.append('gia_min', min);
+        queryParams.append('gia_max', max);
+    }
+
+    const url = `/phong/?${queryParams.toString()}`;
+    taiDanhSachPhong(url);
+}
+
+// Modal logic
+function datLichXemPhong(maPhong) {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        alert("Vui lòng đăng nhập để đặt lịch!");
+        window.location.href = '/dang-nhap';
+        return;
+    }
+    document.getElementById('dl-ma-phong').value = maPhong;
+    document.getElementById('modal-dat-lich').classList.remove('hidden');
+    document.getElementById('modal-dat-lich').classList.add('flex');
+}
+
+function dongModal() {
+    document.getElementById('modal-dat-lich').classList.add('hidden');
+    document.getElementById('modal-dat-lich').classList.remove('flex');
+}
+
+async function guiDatLich(event) {
+    event.preventDefault();
+    const token = localStorage.getItem('access_token');
+    const maPhong = document.getElementById('dl-ma-phong').value;
+
+    const duLieu = {
+        ten_lien_he: document.getElementById('dl-ten').value,
+        sdt_lien_he: document.getElementById('dl-sdt').value,
+        ngay_hen: new Date(document.getElementById('dl-ngay-hen').value).toISOString(),
+        ghi_chu: document.getElementById('dl-ghi-chu').value
+    };
+
+    try {
+        const response = await fetch(`/dat-lich/${maPhong}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(duLieu)
+        });
+
+        if (response.ok) {
+            alert("Gửi yêu cầu thành công! Chủ trọ sẽ sớm liên hệ với bạn.");
+            dongModal();
+        } else {
+            const err = await response.json();
+            alert("Lỗi: " + (err.detail || "Không thể đặt lịch"));
+        }
+    } catch (error) {
+        alert("Lỗi kết nối server!");
+    }
+}
+</script>
+{% endblock %}

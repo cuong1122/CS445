@@ -268,3 +268,37 @@ a:hover { text-decoration: underline; }
     .form-panel { padding: 28px 22px 30px; }
     .form-grid { grid-template-columns: 1fr; gap: 16px; }
 }
+/* CSS cho trang tìm phòng */
+.container-wide { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.room-card { 
+    background: white; border-radius: 10px; overflow: hidden; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: transform 0.2s; 
+    display: flex; flex-direction: column;
+}
+.room-card:hover { transform: translateY(-5px); }
+.room-image { height: 180px; background: #e9ecef; display: flex; align-items: center; justify-content: center; color: #adb5bd; }
+.room-info { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; }
+.room-title { font-size: 18px; font-weight: bold; margin: 0 0 10px 0; color: #333; }
+.room-address { font-size: 14px; color: #666; margin-bottom: 10px; }
+.room-price { font-size: 20px; color: #dc3545; font-weight: bold; margin-bottom: 10px; }
+.room-specs { display: flex; gap: 15px; font-size: 14px; color: #555; margin-bottom: 15px; }
+.room-btn { margin-top: auto; padding: 10px; background: #007bff; color: white; text-align: center; text-decoration: none; border-radius: 5px; font-weight: bold; border: none; cursor: pointer; }
+.room-btn:hover { background: #0056b3; }
+/* CSS cho trang tìm phòng */
+.container-wide { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.room-card { 
+    background: white; border-radius: 10px; overflow: hidden; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: transform 0.2s; 
+    display: flex; flex-direction: column;
+}
+.room-card:hover { transform: translateY(-5px); }
+.room-image { height: 180px; background: #e9ecef; display: flex; align-items: center; justify-content: center; color: #adb5bd; }
+.room-info { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; }
+.room-title { font-size: 18px; font-weight: bold; margin: 0 0 10px 0; color: #333; }
+.room-address { font-size: 14px; color: #666; margin-bottom: 10px; }
+.room-price { font-size: 20px; color: #dc3545; font-weight: bold; margin-bottom: 10px; }
+.room-specs { display: flex; gap: 15px; font-size: 14px; color: #555; margin-bottom: 15px; }
+.room-btn { margin-top: auto; padding: 10px; background: #007bff; color: white; text-align: center; text-decoration: none; border-radius: 5px; font-weight: bold; border: none; cursor: pointer; }
+.room-btn:hover { background: #0056b3; }

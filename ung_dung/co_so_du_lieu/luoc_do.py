@@ -3,6 +3,7 @@ from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiNguoiDung, VaiTro
 from decimal import Decimal
 from ung_dung.co_so_du_lieu.mo_hinh import Phong, TrangThaiPhong, TrangThaiTinDang
 from datetime import datetime
+from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiDatLich
 
 
 # ---------- Đăng ký ----------
@@ -66,3 +67,122 @@ class PhongPhanHoi(BaseModel):
     trang_thai_phong: TrangThaiPhong
     trang_thai_tin_dang: TrangThaiTinDang
     ngay_tao: datetime
+    anh_chinh: str | None = None
+
+
+class TaoDatLichYeuCau(BaseModel):
+    ten_lien_he: str = Field(min_length=2, max_length=100)
+    sdt_lien_he: str = Field(min_length=10, max_length=15)
+    ngay_hen: datetime
+    ghi_chu: str | None = None
+
+
+class DatLichPhanHoi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ma_dat_lich: int
+    ma_phong: int
+    ten_lien_he: str
+    sdt_lien_he: str
+    ngay_hen: datetime
+    ghi_chu: str | None
+    trang_thai: TrangThaiDatLich
+    phan_hoi_chu_tro: str | None
+    ngay_tao: datetime
+
+
+class CapNhatDatLichYeuCau(BaseModel):
+    trang_thai: TrangThaiDatLich  # CONFIRMED hoặc REJECTED
+    phan_hoi_chu_tro: str | None = None
+
+
+from datetime import date
+from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiHopDong
+
+
+class TaoHopDongYeuCau(BaseModel):
+    ma_phong: int
+    ma_nguoi_thue: int
+    ngay_bat_dau: date
+    ngay_ket_thuc: date | None = None
+    gia_thue_chot: Decimal
+    tien_coc_chot: Decimal = Decimal(0)
+
+
+class HopDongPhanHoi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ma_hop_dong: int
+    ma_phong: int
+    ma_nguoi_thue: int
+    ngay_bat_dau: date
+    ngay_ket_thuc: date | None
+    gia_thue_chot: Decimal
+    tien_coc_chot: Decimal
+    trang_thai: TrangThaiHopDong
+    ngay_tao: datetime
+
+
+# --- Schema cho Chi phí ---
+class TaoChiPhiYeuCau(BaseModel):
+    ma_hop_dong: int
+    thang_tinh_phi: date  # Phải là ngày 1 của tháng (VD: 2026-11-01)
+    tien_phong: Decimal
+    tien_dien: Decimal = Decimal(0)
+    tien_nuoc: Decimal = Decimal(0)
+    phi_khac: Decimal = Decimal(0)
+
+
+class PhongPhanHoi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ma_phong: int
+    ma_chu_tro: int
+    tieu_de: str
+    dia_chi: str
+    gia_thue: Decimal
+    dien_tich_m2: Decimal
+    trang_thai_phong: TrangThaiPhong
+    trang_thai_tin_dang: TrangThaiTinDang
+    ngay_tao: datetime
+
+    # THÊM DÒNG NÀY ĐỂ CHỨA ẢNH:
+    anh_chinh: str | None = None
+
+
+class ChiPhiPhanHoi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ma_chi_phi: int
+    ma_hop_dong: int
+    thang_tinh_phi: date
+    tien_phong: Decimal
+    tien_dien: Decimal
+    tien_nuoc: Decimal
+    phi_khac: Decimal
+    tong_tien: Decimal  # Thuộc tính @property bên model
+    ngay_thanh_toan: datetime | None
+    ngay_tao: datetime
+
+
+class CapNhatNguoiDungYeuCau(BaseModel):
+    ho_ten: str = Field(min_length=1, max_length=100)
+    so_dien_thoai: str = Field(min_length=10, max_length=15)
+    # Email và tên đăng nhập thường không cho đổi để tránh rắc rối, chỉ cho đổi tên và SĐT
+
+
+class DoiMatKhauYeuCau(BaseModel):
+    mat_khau_cu: str
+    mat_khau_moi: str = Field(min_length=6, max_length=128)
+
+
+class CapNhatPhongYeuCau(BaseModel):
+    ma_loai_phong: int
+    ma_khu_vuc: int
+    tieu_de: str = Field(min_length=10, max_length=200)
+    mo_ta: str | None = None
+    dia_chi: str
+    dien_tich_m2: Decimal
+    gia_thue: Decimal
+    tien_coc: Decimal = Decimal(0)
+    so_nguoi_toi_da: int | None = None
