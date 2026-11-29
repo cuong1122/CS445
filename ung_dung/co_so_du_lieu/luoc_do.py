@@ -4,6 +4,8 @@ from decimal import Decimal
 from ung_dung.co_so_du_lieu.mo_hinh import Phong, TrangThaiPhong, TrangThaiTinDang
 from datetime import datetime
 from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiDatLich
+from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiDanhGia
+from ung_dung.co_so_du_lieu.mo_hinh import LoaiDanhMuc
 
 
 # ---------- Đăng ký ----------
@@ -186,3 +188,41 @@ class CapNhatPhongYeuCau(BaseModel):
     gia_thue: Decimal
     tien_coc: Decimal = Decimal(0)
     so_nguoi_toi_da: int | None = None
+
+
+class TaoDanhGiaYeuCau(BaseModel):
+    ma_hop_dong: int
+    so_sao: int = Field(ge=1, le=5)
+    nhan_xet: str | None = None
+
+
+class DanhGiaPhanHoi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ma_danh_gia: int
+    ma_hop_dong: int
+    so_sao: int
+    nhan_xet: str | None
+    trang_thai: TrangThaiDanhGia
+    ngay_tao: datetime
+
+    # Thêm thông tin người đánh giá (sẽ gán động từ API)
+    ten_nguoi_danh_gia: str | None = None
+    avatar_nguoi_danh_gia: str | None = None
+
+
+class TaoDanhMucYeuCau(BaseModel):
+    ten: str = Field(min_length=2, max_length=100)
+    loai: LoaiDanhMuc
+
+
+class CapNhatDanhMucYeuCau(BaseModel):
+    ten: str = Field(min_length=2, max_length=100)
+
+
+class DanhMucPhanHoi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    ma_danh_muc: int
+    ten: str
+    loai: LoaiDanhMuc
+    dang_su_dung: bool

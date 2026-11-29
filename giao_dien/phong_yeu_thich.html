@@ -1,0 +1,89 @@
+{% extends "co_ban.html" %}
+{% block title %}Phòng yêu thích - Trọ Xanh{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto w-full px-6 py-10">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Phòng trọ yêu thích</h1>
+        <p class="text-sm text-slate-500 mt-1">Danh sách các phòng bạn đã lưu để xem lại sau</p>
+    </div>
+
+    <div id="danh-sach-phong" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <!-- Thẻ phòng sẽ được render ở đây -->
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    if (!token) window.location.href = '/dang-nhap';
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const container = document.getElementById('danh-sach-phong');
+        container.innerHTML = `
+            <div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400">
+                <span class="material-symbols-outlined animate-spin text-4xl mb-4">sync</span>
+                <p>Đang tải danh sách...</p>
+            </div>`;
+
+        try {
+            const res = await fetch('/yeu-thich/', { headers: { 'Authorization': 'Bearer ' + token }});
+            const data = await res.json();
+
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400 bg-white rounded-2xl border border-slate-100">
+                        <span class="material-symbols-outlined text-6xl mb-4 text-slate-300">heart_broken</span>
+                        <p class="text-lg font-medium text-slate-600">Bạn chưa lưu phòng nào</p>
+                        <a href="/tim-phong" class="mt-4 px-6 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover transition">Tìm phòng ngay</a>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            data.forEach(phong => {
+                const gia = new Intl.NumberFormat('vi-VN').format(phong.gia_thue);
+                const hinhAnhHtml = phong.anh_chinh 
+                    ? `<img src="${phong.anh_chinh}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">`
+                    : `<div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400"><span class="material-symbols-outlined text-4xl">image</span></div>`;
+
+                container.innerHTML += `
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer" onclick="window.location.href='/phong-chi-tiet/${phong.ma_phong}'">
+                        <div class="h-48 overflow-hidden relative">
+                            ${hinhAnhHtml}
+                            <button onclick="event.stopPropagation(); xoaKhoiYeuThich(${phong.ma_phong}, this)" 
+                                    class="absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/90 backdrop-blur shadow-sm text-red-500 transition-colors">
+                                <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">favorite</span>
+                            </button>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col">
+                            <h3 class="font-bold text-slate-800 text-base line-clamp-2 leading-snug group-hover:text-brand transition-colors">${phong.tieu_de}</h3>
+                            <p class="text-sm text-slate-500 mt-2 flex items-center gap-1 line-clamp-1">
+                                <span class="material-symbols-outlined text-[16px] text-slate-400">location_on</span> ${phong.dia_chi}
+                            </p>
+                            <div class="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
+                                <div class="text-brand font-bold text-lg">${gia} <span class="text-xs font-normal text-slate-500">đ/tháng</span></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        } catch (error) { console.error(error); }
+    });
+
+    async function xoaKhoiYeuThich(maPhong, btn) {
+        try {
+            const res = await fetch(`/yeu-thich/${maPhong}`, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) {
+                thongBao('info', 'Đã xóa khỏi danh sách yêu thích');
+                // Xóa thẻ div chứa phòng đó khỏi giao diện
+                btn.closest('.bg-white').remove();
+            }
+        } catch (error) { console.error(error); }
+    }
+</script>
+{% endblock %}

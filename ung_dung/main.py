@@ -9,11 +9,24 @@ from ung_dung.api.tuyen.xac_thuc import router as router_xac_thuc
 from ung_dung.api.tuyen.dat_lich import router as router_dat_lich
 from ung_dung.api.tuyen.hop_dong import router as router_hop_dong
 from ung_dung.api.tuyen.chi_phi import router as router_chi_phi
+from ung_dung.api.tuyen.quan_tri import router as router_quan_tri
+from ung_dung.api.tuyen.yeu_thich import router as router_yeu_thich
 
 ung_dung = FastAPI(
     title="Hệ thống quản lý phòng trọ",
     version="1.0.0",
 )
+
+
+@ung_dung.get("/phong-yeu-thich", response_class=HTMLResponse)
+async def view_phong_yeu_thich(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="phong_yeu_thich.html", context={}
+    )
+
+
+ung_dung.include_router(router_yeu_thich)
+ung_dung.include_router(router_quan_tri)
 ung_dung.include_router(router_dat_lich)
 ung_dung.include_router(router_chi_phi)
 # Cấu hình thư mục tài nguyên tĩnh
@@ -148,4 +161,31 @@ async def view_chi_tiet_phong(request: Request, ma_phong: int):
 async def view_doi_mat_khau(request: Request):
     return giao_dien.TemplateResponse(
         request=request, name="doi_mat_khau.html", context={}
+    )
+
+
+@ung_dung.get("/admin-quan-ly-danh-gia", response_class=HTMLResponse)
+async def view_admin_danh_gia(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="admin_quan_ly_danh_gia.html", context={}
+    )
+
+
+from ung_dung.api.tuyen.thong_ke import router as router_thong_ke
+
+# ...
+ung_dung.include_router(router_thong_ke)
+
+
+@ung_dung.get("/admin-thong-ke", response_class=HTMLResponse)
+async def view_admin_thong_ke(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="admin_thong_ke.html", context={}
+    )
+
+
+@ung_dung.get("/admin-quan-ly-danh-muc", response_class=HTMLResponse)
+async def view_admin_danh_muc(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="admin_quan_ly_danh_muc.html", context={}
     )

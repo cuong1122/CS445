@@ -31,6 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ung_dung.co_so_du_lieu.ket_noi import CoSoMoHinh
+from sqlalchemy import FetchedValue
 
 
 class VaiTro(str, enum.Enum):
@@ -143,7 +144,9 @@ class Phong(CoSoMoHinh):
     )
 
     # Cột full-text search (đã có trong SQL của bạn)
-    tieu_de_va_dia_chi_tsv: Mapped[str | None] = mapped_column(TSVECTOR, nullable=True)
+    tieu_de_va_dia_chi_tsv: Mapped[str | None] = mapped_column(
+        TSVECTOR, server_default=FetchedValue(), nullable=True
+    )
 
 
 class LoaiDanhMuc(str, enum.Enum):
@@ -198,6 +201,22 @@ class DatLich(CoSoMoHinh):
         default=TrangThaiDatLich.PENDING,
     )
     phan_hoi_chu_tro: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+
+class YeuThich(CoSoMoHinh):
+    __tablename__ = "yeu_thich"
+
+    ma_nguoi_thue: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("nguoi_dung.ma_nguoi_dung", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    ma_phong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("phong.ma_phong", ondelete="CASCADE"), primary_key=True
+    )
     ngay_tao: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
     )
@@ -289,3 +308,42 @@ class AnhPhong(CoSoMoHinh):
     duong_dan_anh: Mapped[str] = mapped_column(String(255), nullable=False)
     la_anh_chinh: Mapped[bool] = mapped_column(default=False)
     thu_tu: Mapped[int] = mapped_column(default=0)
+
+
+class TrangThaiDanhGia(str, enum.Enum):
+    VISIBLE = "VISIBLE"
+    HIDDEN = "HIDDEN"
+    DELETED = "DELETED"
+
+
+class DanhGia(CoSoMoHinh):
+    __tablename__ = "danh_gia"
+
+    ma_danh_gia: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_hop_dong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("hop_dong.ma_hop_dong"), unique=True, nullable=False
+    )
+    so_sao: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    nhan_xet: Mapped[str | None] = mapped_column(Text, nullable=True)
+    trang_thai: Mapped[TrangThaiDanhGia] = mapped_column(
+        SQLEnum(TrangThaiDanhGia, name="trang_thai_danh_gia_enum"),
+        nullable=False,
+        default=TrangThaiDanhGia.VISIBLE,
+    )
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+
+class TienIchPhong(CoSoMoHinh):
+    __tablename__ = "tien_ich_phong"
+    ma_phong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("phong.ma_phong", ondelete="CASCADE"), primary_key=True
+    )
+    ma_tien_ich: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("danh_muc.ma_danh_muc", ondelete="CASCADE"),
+        primary_key=True,
+    )

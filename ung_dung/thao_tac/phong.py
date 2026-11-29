@@ -94,36 +94,48 @@ async def tim_kiem_phong(
     ma_khu_vuc: int | None = None,
     gia_min: Decimal | None = None,
     gia_max: Decimal | None = None,
+    dien_tich_min: float | None = None,
+    dien_tich_max: float | None = None,
+    tien_ich_ids: list[int] | None = None,
 ) -> list[Phong]:
-    """Tìm kiếm phòng đã duyệt theo nhiều tiêu chí."""
+    from ung_dung.co_so_du_lieu.mo_hinh import TienIchPhong
+
     lenh_truy_van = (
         select(Phong)
         .options(selectinload(Phong.danh_sach_anh))
         .where(Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED)
     )
 
-    # 1. Lọc theo từ khóa (Tiêu đề HOẶC Địa chỉ)
     if tu_khoa:
         lenh_truy_van = lenh_truy_van.where(
             or_(
                 Phong.tieu_de.ilike(f"%{tu_khoa}%"), Phong.dia_chi.ilike(f"%{tu_khoa}%")
             )
         )
-
-    # 2. Lọc theo khu vực
     if ma_khu_vuc:
         lenh_truy_van = lenh_truy_van.where(Phong.ma_khu_vuc == ma_khu_vuc)
-
-    # 3. Lọc theo khoảng giá
     if gia_min is not None:
         lenh_truy_van = lenh_truy_van.where(Phong.gia_thue >= gia_min)
     if gia_max is not None:
         lenh_truy_van = lenh_truy_van.where(Phong.gia_thue <= gia_max)
 
+    # Lọc theo diện tích
+    if dien_tich_min is not None:
+        lenh_truy_van = lenh_truy_van.where(Phong.dien_tich_m2 >= dien_tich_min)
+    if dien_tich_max is not None:
+        lenh_truy_van = lenh_truy_van.where(Phong.dien_tich_m2 <= dien_tich_max)
+
+    # Lọc theo tiện ích (Phòng phải có chứa các tiện ích được chọn)
+    if tien_ich_ids:
+        lenh_truy_van = (
+            lenh_truy_van.join(TienIchPhong, Phong.ma_phong == TienIchPhong.ma_phong)
+            .where(TienIchPhong.ma_tien_ich.in_(tien_ich_ids))
+            .distinct()
+        )
+
     ket_qua = await phien.execute(lenh_truy_van)
     danh_sach_phong = list(ket_qua.scalars().all())
 
-    # Gán ảnh chính
     for p in danh_sach_phong:
         if p.danh_sach_anh:
             p.anh_chinh = p.danh_sach_anh[0].duong_dan_anh

@@ -1,0 +1,198 @@
+{% extends "co_ban.html" %}
+{% block title %}Quản lý Danh mục - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto w-full px-6 py-10">
+    <div class="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý Danh mục</h1>
+            <p class="text-sm text-slate-500 mt-1">Quản lý Loại phòng và Khu vực</p>
+        </div>
+        <button onclick="moModalThem()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl shadow-sm transition-colors">
+            <span class="material-symbols-outlined text-[20px]">add</span>
+            Thêm danh mục mới
+        </button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-slate-100 p-1 rounded-xl flex items-center shadow-inner w-fit mb-6">
+        <button onclick="doiTab('ROOM_TYPE', this)" class="tab-btn active py-2 px-6 rounded-lg text-sm font-semibold bg-white text-brand shadow-sm transition-colors">Loại Phòng</button>
+        <button onclick="doiTab('AREA', this)" class="tab-btn py-2 px-6 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">Khu Vực</button>
+    </div>
+
+    <!-- Bảng danh sách -->
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-sm font-semibold border-b border-slate-200">
+                        <th class="py-4 px-6">Mã DM</th>
+                        <th class="py-4 px-6">Tên danh mục</th>
+                        <th class="py-4 px-6">Trạng thái</th>
+                        <th class="py-4 px-6 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="bang-danh-muc" class="divide-y divide-slate-100 text-sm">
+                    <tr><td colspan="4" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thêm/Sửa -->
+<div id="modal-danh-muc" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <h3 class="font-bold text-lg text-slate-800" id="modal-title">Thêm danh mục</h3>
+            <button onclick="dongModal()" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <form id="form-danh-muc" onsubmit="luuDanhMuc(event)" class="p-6 space-y-4">
+            <input type="hidden" id="dm-id-sua" value="">
+            <input type="hidden" id="dm-loai" value="ROOM_TYPE">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên danh mục <span class="text-red-500">*</span></label>
+                <input type="text" id="dm-ten" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition" placeholder="VD: Phòng trọ gác lửng...">
+            </div>
+            <div class="pt-2 flex gap-3">
+                <button type="button" onclick="dongModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition">Hủy</button>
+                <button type="submit" class="flex-1 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-medium rounded-xl shadow-sm transition">Lưu lại</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    if (!token) window.location.href = '/dang-nhap';
+
+    let danhSachGoc = [];
+    let loaiHienTai = 'ROOM_TYPE';
+
+    document.addEventListener("DOMContentLoaded", taiDanhSach);
+
+    async function taiDanhSach() {
+        try {
+            const res = await fetch('/danh-muc/admin', { headers: { 'Authorization': 'Bearer ' + token }});
+            if (!res.ok) { window.location.href = '/dashboard'; return; }
+            danhSachGoc = await res.json();
+            renderBang();
+        } catch (error) { console.error(error); }
+    }
+
+    function renderBang() {
+        const tbody = document.getElementById('bang-danh-muc');
+        // Lọc theo tab đang chọn
+        const filtered = danhSachGoc.filter(dm => dm.loai === loaiHienTai);
+        
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center py-10 text-slate-500">Chưa có danh mục nào.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = '';
+        filtered.forEach(dm => {
+            const status = dm.dang_su_dung 
+                ? `<span class="text-emerald-600 font-semibold text-xs bg-emerald-50 px-2 py-1 rounded">Đang dùng</span>`
+                : `<span class="text-slate-500 font-semibold text-xs bg-slate-100 px-2 py-1 rounded">Đã ẩn</span>`;
+            
+            const btnAnHien = dm.dang_su_dung
+                ? `<button onclick="doiTrangThai(${dm.ma_danh_muc})" class="px-3 py-1.5 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg text-xs font-semibold transition">Ẩn</button>`
+                : `<button onclick="doiTrangThai(${dm.ma_danh_muc})" class="px-3 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-lg text-xs font-semibold transition">Hiện</button>`;
+
+            tbody.innerHTML += `
+                <tr class="hover:bg-slate-50/50 transition">
+                    <td class="py-4 px-6 text-slate-500">#${dm.ma_danh_muc}</td>
+                    <td class="py-4 px-6 font-bold text-slate-800">${dm.ten}</td>
+                    <td class="py-4 px-6">${status}</td>
+                    <td class="py-4 px-6 text-right space-x-2">
+                        <button onclick="moModalSua(${dm.ma_danh_muc}, '${dm.ten}')" class="p-2 text-slate-400 hover:text-brand hover:bg-brand-light rounded-lg transition"><span class="material-symbols-outlined text-[20px]">edit</span></button>
+                        ${btnAnHien}
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function doiTab(loai, btn) {
+        loaiHienTai = loai;
+        document.querySelectorAll('.tab-btn').forEach(el => {
+            el.classList.remove('bg-white', 'text-brand', 'shadow-sm', 'active');
+            el.classList.add('text-slate-500');
+        });
+        btn.classList.remove('text-slate-500');
+        btn.classList.add('bg-white', 'text-brand', 'shadow-sm', 'active');
+        renderBang();
+    }
+
+    function moModalThem() {
+        document.getElementById('modal-title').innerText = "Thêm danh mục mới";
+        document.getElementById('dm-id-sua').value = "";
+        document.getElementById('dm-loai').value = loaiHienTai;
+        document.getElementById('dm-ten').value = "";
+        document.getElementById('modal-danh-muc').classList.remove('hidden');
+        document.getElementById('modal-danh-muc').classList.add('flex');
+    }
+
+    function moModalSua(id, ten) {
+        document.getElementById('modal-title').innerText = "Chỉnh sửa danh mục";
+        document.getElementById('dm-id-sua').value = id;
+        document.getElementById('dm-ten').value = ten;
+        document.getElementById('modal-danh-muc').classList.remove('hidden');
+        document.getElementById('modal-danh-muc').classList.add('flex');
+    }
+
+    function dongModal() {
+        document.getElementById('modal-danh-muc').classList.add('hidden');
+        document.getElementById('modal-danh-muc').classList.remove('flex');
+    }
+
+    async function luuDanhMuc(event) {
+        event.preventDefault();
+        const idSua = document.getElementById('dm-id-sua').value;
+        const ten = document.getElementById('dm-ten').value;
+        const loai = document.getElementById('dm-loai').value;
+
+        let url = '/danh-muc/';
+        let method = 'POST';
+        let body = { ten: ten, loai: loai };
+
+        if (idSua) {
+            url = `/danh-muc/${idSua}`;
+            method = 'PUT';
+            body = { ten: ten }; // Khi sửa thì chỉ sửa tên
+        }
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify(body)
+            });
+            if (res.ok) {
+                thongBao('success', 'Lưu danh mục thành công!');
+                dongModal();
+                taiDanhSach(); // Load lại
+            } else {
+                const err = await res.json();
+                thongBao('error', err.detail || 'Lỗi lưu danh mục');
+            }
+        } catch (error) { thongBao('error', 'Lỗi kết nối server!'); }
+    }
+
+    async function doiTrangThai(id) {
+        try {
+            const res = await fetch(`/danh-muc/${id}/trang-thai`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) {
+                thongBao('success', 'Đã cập nhật trạng thái!');
+                taiDanhSach();
+            }
+        } catch (error) { thongBao('error', 'Lỗi kết nối server!'); }
+    }
+</script>
+{% endblock %}

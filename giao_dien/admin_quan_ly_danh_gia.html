@@ -1,0 +1,120 @@
+{% extends "co_ban.html" %}
+{% block title %}Quản lý Đánh giá - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto w-full px-6 py-10">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý Đánh giá</h1>
+        <p class="text-sm text-slate-500 mt-1">Kiểm duyệt các bình luận, đánh giá của người dùng</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-sm font-semibold border-b border-slate-200">
+                        <th class="py-4 px-6">Người đánh giá</th>
+                        <th class="py-4 px-6">Phòng</th>
+                        <th class="py-4 px-6">Đánh giá</th>
+                        <th class="py-4 px-6">Trạng thái</th>
+                        <th class="py-4 px-6 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="bang-danh-gia" class="divide-y divide-slate-100 text-sm">
+                    <tr><td colspan="5" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    if (!token) window.location.href = '/dang-nhap';
+
+    document.addEventListener("DOMContentLoaded", taiDanhSach);
+
+    async function taiDanhSach() {
+        try {
+            const res = await fetch('/danh-gia/admin', { headers: { 'Authorization': 'Bearer ' + token }});
+            if (!res.ok) {
+                alert("Bạn không có quyền truy cập!");
+                window.location.href = '/dashboard';
+                return;
+            }
+            const data = await res.json();
+            const tbody = document.getElementById('bang-danh-gia');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-16">Chưa có đánh giá nào.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            data.forEach(dg => {
+                let starsHtml = '';
+                for(let i=1; i<=5; i++) {
+                    starsHtml += `<span class="material-symbols-outlined text-[14px] ${i <= dg.so_sao ? 'text-amber-400' : 'text-slate-300'}">star</span>`;
+                }
+
+                let statusBadge = dg.trang_thai === 'VISIBLE' 
+                    ? `<span class="text-emerald-600 font-semibold">Hiển thị</span>`
+                    : `<span class="text-amber-600 font-semibold">Đã ẩn</span>`;
+
+                let actionBtns = '';
+                if (dg.trang_thai === 'VISIBLE') {
+                    actionBtns += `<button onclick="doiTrangThai(${dg.ma_danh_gia}, 'HIDDEN')" class="px-3 py-1.5 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg text-xs font-semibold transition">Ẩn</button>`;
+                } else {
+                    actionBtns += `<button onclick="doiTrangThai(${dg.ma_danh_gia}, 'VISIBLE')" class="px-3 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-lg text-xs font-semibold transition">Hiện</button>`;
+                }
+                actionBtns += `<button onclick="doiTrangThai(${dg.ma_danh_gia}, 'DELETED')" class="px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-xs font-semibold transition ml-2">Xóa</button>`;
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50/50 transition">
+                        <td class="py-4 px-6">
+                            <div class="font-bold text-slate-800">${dg.ten_nguoi_danh_gia}</div>
+                            <div class="text-xs text-slate-500 mt-1">${new Date(dg.ngay_tao).toLocaleDateString('vi-VN')}</div>
+                        </td>
+                        <td class="py-4 px-6">
+                            <a href="/phong-chi-tiet/${dg.ma_phong}" class="text-brand hover:underline font-medium line-clamp-1 max-w-[200px]">${dg.ten_phong}</a>
+                        </td>
+                        <td class="py-4 px-6">
+                            <div class="flex mb-1">${starsHtml}</div>
+                            <div class="text-slate-600 text-xs line-clamp-2 max-w-[250px]">${dg.nhan_xet || 'Không có'}</div>
+                        </td>
+                        <td class="py-4 px-6">${statusBadge}</td>
+                        <td class="py-4 px-6 text-right">${actionBtns}</td>
+                    </tr>
+                `;
+            });
+        } catch (error) { console.error(error); }
+    }
+
+    async function doiTrangThai(maDanhGia, trangThaiMoi) {
+        let hanhDong = trangThaiMoi === 'HIDDEN' ? 'Ẩn' : (trangThaiMoi === 'DELETED' ? 'Xóa' : 'Hiện');
+        const dongY = await xacNhanHanhDong(
+            `${hanhDong} đánh giá?`, 
+            `Bạn có chắc chắn muốn ${hanhDong.toLowerCase()} đánh giá này?`,
+            `Đồng ý, ${hanhDong}`,
+            trangThaiMoi === 'DELETED'
+        );
+        if (!dongY) return;
+
+        try {
+            const res = await fetch(`/danh-gia/${maDanhGia}/trang-thai?trang_thai=${trangThaiMoi}`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) {
+                thongBao('success', `Đã ${hanhDong.toLowerCase()} đánh giá thành công!`);
+                taiDanhSach();
+            } else {
+                const err = await res.json();
+                thongBao('error', err.detail || 'Lỗi cập nhật');
+            }
+        } catch (error) { thongBao('error', 'Lỗi kết nối server!'); }
+    }
+</script>
+{% endblock %}

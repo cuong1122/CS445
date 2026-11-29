@@ -10,6 +10,7 @@ from ung_dung.co_so_du_lieu.luoc_do import (
     NguoiDungPhanHoi,
     TokenPhanHoi,
 )
+from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiNguoiDung
 from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro
 from ung_dung.loi.bao_mat import kiem_tra_mat_khau, tao_token_truy_cap
 from ung_dung.thao_tac.nguoi_dung import (
@@ -77,13 +78,10 @@ async def dang_nhap(
     phien: AsyncSession = Depends(lay_phien_csdl),
 ):
     nguoi_dung = await lay_nguoi_dung_theo_ten_dang_nhap(phien, hinh_thuc.username)
-    if not nguoi_dung or not kiem_tra_mat_khau(
-        hinh_thuc.password, nguoi_dung.mat_khau_hash
-    ):
+    if nguoi_dung.trang_thai != TrangThaiNguoiDung.ACTIVE:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Tên đăng nhập hoặc mật khẩu không chính xác",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tài khoản của bạn đã bị khóa hoặc xóa bởi Quản trị viên!",
         )
 
     token = tao_token_truy_cap(nguoi_dung.ma_nguoi_dung)

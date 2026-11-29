@@ -23,6 +23,7 @@ from ung_dung.thao_tac.phong import (
 )
 from typing import Optional
 from decimal import Decimal
+from fastapi import Query
 
 router = APIRouter(prefix="/phong", tags=["Quản lý Phòng"])
 
@@ -140,12 +141,82 @@ async def danh_sach_phong_cong_khai(
     ma_khu_vuc: Optional[int] = None,
     gia_min: Optional[Decimal] = None,
     gia_max: Optional[Decimal] = None,
+    dien_tich_min: Optional[float] = None,
+    dien_tich_max: Optional[float] = None,
+    tien_ich_ids: Optional[list[int]] = Query(None),  # Nhận mảng ID
     phien: AsyncSession = Depends(lay_phien_csdl),
 ):
-    """Tìm kiếm phòng với bộ lọc."""
     from ung_dung.thao_tac.phong import tim_kiem_phong
 
-    return await tim_kiem_phong(phien, tu_khoa, ma_khu_vuc, gia_min, gia_max)
+    return await tim_kiem_phong(
+        phien,
+        tu_khoa,
+        ma_khu_vuc,
+        gia_min,
+        gia_max,
+        dien_tich_min,
+        dien_tich_max,
+        tien_ich_ids,
+    )
+
+
+@router.get("/{ma_phong}/chi-tiet")
+async def lay_chi_tiet_phong(
+    ma_phong: int,
+    phien: AsyncSession = Depends(lay_phien_csdl),
+):
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+    from ung_dung.co_so_du_lieu.mo_hinh import (
+        NguoiDung,
+        Phong,
+        TrangThaiTinDang,
+    )
+
+    ket_qua = await phien.execute(
+        select(Phong)
+        .options(selectinload(Phong.danh_sach_anh))
+        .where(
+            Phong.ma_phong == ma_phong,
+            Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+        )
+    )
+    phong = ket_qua.scalar_one_or_none()
+    if not phong:
+        raise HTTPException(status_code=404, detail="Không tìm thấy phòng")
+
+    ket_qua_chu_tro = await phien.execute(
+        select(NguoiDung).where(NguoiDung.ma_nguoi_dung == phong.ma_chu_tro)
+    )
+    chu_tro = ket_qua_chu_tro.scalar_one_or_none()
+    if not chu_tro:
+        raise HTTPException(status_code=404, detail="Không tìm thấy chủ trọ")
+
+    danh_sach_anh = [
+        anh.duong_dan_anh
+        for anh in sorted(
+            phong.danh_sach_anh,
+            key=lambda item: (not item.la_anh_chinh, item.thu_tu),
+        )
+    ]
+
+    return {
+        "ma_phong": phong.ma_phong,
+        "tieu_de": phong.tieu_de,
+        "mo_ta": phong.mo_ta,
+        "dia_chi": phong.dia_chi,
+        "dien_tich_m2": phong.dien_tich_m2,
+        "gia_thue": phong.gia_thue,
+        "tien_coc": phong.tien_coc,
+        "so_nguoi_toi_da": phong.so_nguoi_toi_da,
+        "trang_thai_phong": phong.trang_thai_phong,
+        "danh_sach_anh": danh_sach_anh,
+        "chu_tro": {
+            "ho_ten": chu_tro.ho_ten,
+            "so_dien_thoai": chu_tro.so_dien_thoai,
+            "avatar": chu_tro.duong_dan_anh_dai_dien,
+        },
+    }
 
 
 @router.put("/{ma_phong}", response_model=PhongPhanHoi)
