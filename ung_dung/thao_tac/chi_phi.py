@@ -8,6 +8,18 @@ from datetime import datetime
 async def tao_chi_phi(
     phien: AsyncSession, du_lieu: TaoChiPhiYeuCau, ma_chu_tro: int
 ) -> ChiPhi:
+    # 0. Kiểm tra hợp đồng có thuộc phòng của chủ trọ này không
+    ket_qua_hd = await phien.execute(
+        select(HopDong)
+        .join(Phong, HopDong.ma_phong == Phong.ma_phong)
+        .where(
+            HopDong.ma_hop_dong == du_lieu.ma_hop_dong,
+            Phong.ma_chu_tro == ma_chu_tro,
+        )
+    )
+    if not ket_qua_hd.scalar_one_or_none():
+        raise ValueError("Hợp đồng không tồn tại hoặc không thuộc quyền quản lý của bạn!")
+
     # 1. Kiểm tra xem tháng này đã tạo hóa đơn chưa (tránh trùng lặp)
     ket_qua_cp = await phien.execute(
         select(ChiPhi).where(

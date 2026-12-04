@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,22 @@ async def lay_nguoi_dung_hien_tai(
     if nguoi_dung is None:
         raise loi_xac_thuc
     return nguoi_dung
+
+
+async def lay_nguoi_dung_tuy_chon(
+    authorization: str | None = Header(default=None),
+    phien: AsyncSession = Depends(lay_phien_csdl),
+) -> NguoiDung | None:
+    """Trả về người dùng hiện tại nếu Bearer token hợp lệ, ngược lại trả None."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token:
+        return None
+    du_lieu = giai_ma_token(token)
+    if du_lieu is None or du_lieu.get("sub") is None:
+        return None
+    return await lay_nguoi_dung_theo_ma(phien, int(du_lieu["sub"]))
 
 
 # Hàm tạo Dependency kiểm tra quyền

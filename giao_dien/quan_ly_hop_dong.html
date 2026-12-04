@@ -95,7 +95,24 @@
     const token = localStorage.getItem('access_token');
     if (!token) window.location.href = '/dang-nhap';
 
-    document.addEventListener("DOMContentLoaded", taiDanhSachHopDong);
+    document.addEventListener("DOMContentLoaded", async () => {
+        await taiDanhSachHopDong();
+        const params = new URLSearchParams(window.location.search);
+        const mp = params.get('ma_phong');
+        const mnt = params.get('ma_nguoi_thue');
+        if (mp && mnt) {
+            document.getElementById('hd-ma-phong').value = mp;
+            document.getElementById('hd-ma-nguoi-thue').value = mnt;
+            try {
+                const phong = await goiApi(`/phong/${mp}/chi-tiet`, { auth: false });
+                if (phong) {
+                    document.getElementById('hd-gia-thue').value = phong.gia_thue || '';
+                    document.getElementById('hd-tien-coc').value = phong.tien_coc || 0;
+                }
+            } catch (e) { /* bỏ qua nếu không tải được giá gợi ý */ }
+            moFormHopDong();
+        }
+    });
 
     async function taiDanhSachHopDong() {
         try {
@@ -121,8 +138,14 @@
                 const ngayKt = hd.ngay_ket_thuc ? new Date(hd.ngay_ket_thuc).toLocaleDateString('vi-VN') : 'Không thời hạn';
                 
                 let badge = '';
+                let actionHtml = '';
                 if (hd.trang_thai === 'ACTIVE') {
                     badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đang hiệu lực</span>`;
+                    actionHtml = `
+                        <div class="mt-2 flex justify-end gap-1.5">
+                            <button onclick="capNhatTrangThaiHD(${hd.ma_hop_dong}, 'ENDED')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition">Kết thúc</button>
+                            <button onclick="capNhatTrangThaiHD(${hd.ma_hop_dong}, 'CANCELLED')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-semibold transition">Hủy HĐ</button>
+                        </div>`;
                 } else if (hd.trang_thai === 'ENDED') {
                     badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Đã kết thúc</span>`;
                 } else {
@@ -142,7 +165,7 @@
                             <div class="font-bold text-brand">${format(hd.gia_thue_chot)} đ</div>
                             <div class="text-xs text-slate-500 mt-1">Cọc: ${format(hd.tien_coc_chot)} đ</div>
                         </td>
-                        <td class="py-4 px-6 text-right">${badge}</td>
+                        <td class="py-4 px-6 text-right">${badge}${actionHtml}</td>
                     </tr>
                 `;
             });
@@ -194,6 +217,19 @@
             }
         } catch (error) {
             alert("Lỗi kết nối server!");
+        }
+    }
+
+    async function capNhatTrangThaiHD(maHopDong, trangThaiMoi) {
+        const nhan = trangThaiMoi === 'ENDED' ? 'Kết thúc' : 'Hủy';
+        const ok = await xacNhanHanhDong(`${nhan} hợp đồng #${maHopDong}`, 'Phòng sẽ tự động chuyển về trạng thái Còn trống nếu không còn hợp đồng hiệu lực khác.', nhan, trangThaiMoi === 'CANCELLED');
+        if (!ok) return;
+        try {
+            await goiApi(`/hop-dong/${maHopDong}/trang-thai?trang_thai=${trangThaiMoi}`, { method: 'PUT' });
+            thongBao('success', `Đã ${nhan.toLowerCase()} hợp đồng!`);
+            await taiDanhSachHopDong();
+        } catch (error) {
+            thongBao('error', error.message);
         }
     }
 </script>

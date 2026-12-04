@@ -78,7 +78,16 @@
                             </div>
                         </div>`;
                 } else if (item.trang_thai === 'CONFIRMED') {
-                    trangThaiHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã xác nhận</span>`;
+                    const taoHdBtn = item.ma_nguoi_thue
+                        ? `<a href="/quan-ly-hop-dong?ma_phong=${item.ma_phong}&ma_nguoi_thue=${item.ma_nguoi_thue}" class="px-3 py-1 bg-brand-light text-brand hover:bg-brand hover:text-white rounded-lg text-xs font-semibold transition">Tạo hợp đồng</a>`
+                        : '';
+                    trangThaiHtml = `
+                        <div class="flex items-center justify-end gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã xác nhận</span>
+                            ${taoHdBtn}
+                        </div>`;
+                } else if (item.trang_thai === 'CANCELLED') {
+                    trangThaiHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Khách đã hủy</span>`;
                 } else {
                     trangThaiHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Đã từ chối</span>`;
                 }

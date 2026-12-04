@@ -8,7 +8,7 @@ from ung_dung.thao_tac.chi_phi import lay_chi_phi_cua_nguoi_thue, danh_dau_thanh
 from ung_dung.api.phu_thuoc import yeu_cau_vai_tro
 from ung_dung.co_so_du_lieu.ket_noi import lay_phien_csdl
 from ung_dung.co_so_du_lieu.luoc_do import TaoChiPhiYeuCau, ChiPhiPhanHoi
-from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro, ChiPhi
+from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro, ChiPhi, HopDong, Phong
 from ung_dung.thao_tac.chi_phi import tao_chi_phi, lay_tat_ca_chi_phi_cua_chu_tro
 
 router = APIRouter(prefix="/chi-phi", tags=["Chi phí"])
@@ -72,6 +72,20 @@ async def upload_hoa_don_excel(
                 loi.append(f"Dòng {index + 2}: Ngày phải là mùng 1 (bỏ qua)")
                 continue
 
+            check_hd = await phien.execute(
+                select(HopDong)
+                .join(Phong, HopDong.ma_phong == Phong.ma_phong)
+                .where(
+                    HopDong.ma_hop_dong == ma_hop_dong,
+                    Phong.ma_chu_tro == nguoi_dung.ma_nguoi_dung,
+                )
+            )
+            if not check_hd.scalar_one_or_none():
+                loi.append(
+                    f"Dòng {index + 2}: HĐ #{ma_hop_dong} không tồn tại hoặc không thuộc quyền quản lý của bạn (bỏ qua)"
+                )
+                continue
+
             check_trung = await phien.execute(
                 select(ChiPhi).where(
                     ChiPhi.ma_hop_dong == ma_hop_dong,
@@ -89,13 +103,24 @@ async def upload_hoa_don_excel(
                 val = row[col_name]
                 return Decimal(0) if pd.isna(val) else Decimal(str(val))
 
+            tien_phong = get_val("tien_phong")
+            tien_dien = get_val("tien_dien")
+            tien_nuoc = get_val("tien_nuoc")
+            phi_khac = get_val("phi_khac")
+
+            if tien_phong <= 0 or tien_dien < 0 or tien_nuoc < 0 or phi_khac < 0:
+                loi.append(
+                    f"Dòng {index + 2}: Tiền phòng phải > 0 và các khoản phí khác >= 0 (bỏ qua)"
+                )
+                continue
+
             chi_phi_moi = ChiPhi(
                 ma_hop_dong=ma_hop_dong,
                 thang_tinh_phi=thang_tinh_phi,
-                tien_phong=get_val("tien_phong"),
-                tien_dien=get_val("tien_dien"),
-                tien_nuoc=get_val("tien_nuoc"),
-                phi_khac=get_val("phi_khac"),
+                tien_phong=tien_phong,
+                tien_dien=tien_dien,
+                tien_nuoc=tien_nuoc,
+                phi_khac=phi_khac,
             )
             phien.add(chi_phi_moi)
             thanh_cong += 1

@@ -1,0 +1,11 @@
+{
+  "name": "cs445-tro-xanh",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:css": "tailwindcss -i ./tai_nguyen/css/tailwind.src.css -o ./tai_nguyen/css/app.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.15"
+  }
+}

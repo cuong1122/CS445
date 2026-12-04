@@ -81,6 +81,7 @@ function moFormDangTin() {
     document.getElementById('modal-tieu-de').innerText = "Đăng tin cho thuê phòng";
     document.getElementById('form-phong').reset();
     document.getElementById('phong-id-sua').value = ""; // Xóa ID cũ nếu có
+    document.getElementById('anh-phong').parentElement.style.display = 'block';
     document.getElementById('modal-dang-tin').classList.remove('hidden');
     document.getElementById('modal-dang-tin').classList.add('flex');
 }

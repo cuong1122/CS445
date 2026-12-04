@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .m3-btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-6 rounded-full text-sm font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .m3-btn-filled {
+    @apply m3-btn bg-primary text-on-primary hover:bg-brand-hover;
+  }
+  .m3-btn-tonal {
+    @apply m3-btn bg-secondary-container text-on-secondary-container hover:opacity-90;
+  }
+  .m3-btn-outlined {
+    @apply m3-btn border border-outline text-primary bg-transparent hover:bg-primary-container/30;
+  }
+  .m3-btn-text {
+    @apply m3-btn px-3 text-primary bg-transparent hover:bg-primary-container/30;
+  }
+  .m3-card {
+    @apply bg-surface-container-lowest border border-outline-variant rounded-md;
+  }
+  .m3-card-filled {
+    @apply bg-surface-container-low rounded-md;
+  }
+  .m3-input {
+    @apply w-full h-12 bg-surface-container-lowest border border-outline rounded-xs px-3.5 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors;
+  }
+  .m3-textarea {
+    @apply w-full bg-surface-container-lowest border border-outline rounded-xs p-3 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors;
+  }
+  .m3-chip {
+    @apply inline-flex items-center gap-1.5 h-8 px-3 rounded-sm text-xs font-medium border border-outline-variant bg-surface-container-lowest text-on-surface-variant;
+  }
+  .m3-badge-success {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-medium;
+  }
+  .m3-badge-error {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-xs font-medium;
+  }
+  .m3-badge-neutral {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant text-xs font-medium;
+  }
+  .m3-dialog {
+    @apply rounded-xl bg-surface-container-high border border-outline-variant p-0 max-w-md w-full text-on-surface;
+  }
+}

@@ -20,20 +20,23 @@
         </nav>
 
         <div class="flex flex-col lg:flex-row gap-8">
-            
+
             <!-- CỘT TRÁI: ẢNH & MÔ TẢ -->
             <div class="lg:w-2/3 space-y-6">
                 <!-- Khung ảnh chính -->
-                <div class="bg-slate-200 rounded-2xl overflow-hidden h-[400px] relative shadow-sm border border-slate-200">
-                    <img id="anh-chinh" src="" alt="Ảnh phòng" class="w-full h-full object-cover transition-opacity duration-300">
-                    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4 flex justify-between items-end">
+                <div
+                    class="bg-slate-200 rounded-2xl overflow-hidden h-[400px] relative shadow-sm border border-slate-200">
+                    <img id="anh-chinh" src="" alt="Ảnh phòng"
+                        class="w-full h-full object-cover transition-opacity duration-300">
+                    <div
+                        class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4 flex justify-between items-end">
                         <span class="text-white text-sm font-medium flex items-center gap-1">
                             <span class="material-symbols-outlined text-[18px]">photo_library</span>
                             <span id="so-luong-anh">0 ảnh</span>
                         </span>
                     </div>
                 </div>
-                
+
                 <!-- Danh sách ảnh nhỏ (Thumbnails) -->
                 <div class="flex gap-3 overflow-x-auto pb-2" id="danh-sach-thumb">
                     <!-- JS render -->
@@ -41,34 +44,38 @@
 
                 <!-- Thông tin chi tiết -->
                 <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-                    <h3 class="text-xl font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Thông tin mô tả</h3>
+                    <h3 class="text-xl font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Thông tin mô tả
+                    </h3>
 
                     <p class="text-slate-600 leading-relaxed whitespace-pre-line" id="mo-ta"></p>
                 </div>
-            </div>
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm mt-6">
-                    <h3 class="text-xl font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Đánh giá từ khách thuê</h3>
-                    
-                    <!-- Form gửi đánh giá (Sẽ hiện nếu có quyền) -->
-                    <div id="khu-vuc-gui-danh-gia" class="hidden mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                        <h4 class="font-bold text-sm text-slate-700 mb-2">Viết đánh giá của bạn</h4>
-                        <div class="flex items-center gap-1 mb-3" id="chon-sao">
-                            <span class="material-symbols-outlined text-3xl cursor-pointer text-amber-400 select-none" onclick="chonSao(1)">star</span>
-                            <span class="material-symbols-outlined text-3xl cursor-pointer text-slate-300 select-none" onclick="chonSao(2)">star</span>
-                            <span class="material-symbols-outlined text-3xl cursor-pointer text-slate-300 select-none" onclick="chonSao(3)">star</span>
-                            <span class="material-symbols-outlined text-3xl cursor-pointer text-slate-300 select-none" onclick="chonSao(4)">star</span>
-                            <span class="material-symbols-outlined text-3xl cursor-pointer text-slate-300 select-none" onclick="chonSao(5)">star</span>
-                        </div>
-                        <input type="hidden" id="dg-so-sao" value="5">
-                        <textarea id="dg-nhan-xet" rows="3" class="w-full bg-white border border-slate-200 rounded-lg p-3 text-sm mb-3" placeholder="Chia sẻ cảm nhận của bạn về phòng này..."></textarea>
-                        <button onclick="guiDanhGia()" class="px-5 py-2.5 bg-brand text-white font-semibold text-sm rounded-lg hover:bg-brand-hover transition">Gửi đánh giá</button>
+
+                <!-- Đánh giá từ khách thuê -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+                        <h3 class="text-xl font-bold text-slate-800">Đánh giá từ khách thuê</h3>
+                        <div id="tong-quan-sao" class="text-sm text-slate-500"></div>
                     </div>
 
-                    <!-- Danh sách đánh giá -->
+                    <!-- Form gửi đánh giá (chỉ hiện khi đủ điều kiện) -->
+                    <div id="khu-vuc-gui-danh-gia"
+                        class="hidden mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <h4 class="font-bold text-sm text-slate-700 mb-2">Viết đánh giá của bạn</h4>
+                        <div class="flex items-center gap-1 mb-3" id="chon-sao"></div>
+                        <input type="hidden" id="dg-so-sao" value="5">
+                        <textarea id="dg-nhan-xet" rows="3"
+                            class="w-full bg-white border border-slate-200 rounded-lg p-3 text-sm mb-3"
+                            placeholder="Chia sẻ cảm nhận của bạn về phòng này..."></textarea>
+                        <button type="button" onclick="guiDanhGia()"
+                            class="px-5 py-2.5 bg-brand text-white font-semibold text-sm rounded-lg hover:bg-brand-hover transition">Gửi
+                            đánh giá</button>
+                    </div>
+
                     <div id="danh-sach-danh-gia" class="space-y-4">
                         <p class="text-sm text-slate-500 italic">Đang tải đánh giá...</p>
                     </div>
                 </div>
+            </div>
 
             <!-- CỘT PHẢI: GIÁ & LIÊN HỆ -->
             <div class="lg:w-1/3 space-y-6">
@@ -78,11 +85,11 @@
                         <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">location_on</span>
                         <span id="dia-chi"></span>
                     </p>
-                    
+
                     <div class="bg-slate-50 p-4 rounded-xl mb-6">
                         <div class="text-sm text-slate-500 mb-1">Giá thuê hàng tháng</div>
                         <div class="text-3xl font-bold text-brand mb-3" id="gia-thue"></div>
-                        
+
                         <div class="grid grid-cols-2 gap-4 border-t border-slate-200 pt-3">
                             <div>
                                 <div class="text-xs text-slate-500">Diện tích</div>
@@ -104,7 +111,8 @@
                     </div>
 
                     <!-- Nút hành động -->
-                    <button onclick="moModalDatLich()" class="w-full bg-brand hover:bg-brand-hover text-white font-bold text-lg py-3 rounded-xl shadow-md transition mb-3 flex justify-center items-center gap-2">
+                    <button id="btn-dat-lich" onclick="moModalDatLich()"
+                        class="w-full bg-brand hover:bg-brand-hover text-white font-bold text-lg py-3 rounded-xl shadow-md transition mb-3 flex justify-center items-center gap-2">
                         <span class="material-symbols-outlined">calendar_month</span>
                         Đặt lịch xem phòng
                     </button>
@@ -113,7 +121,8 @@
                     <div class="border-t border-slate-100 pt-5 mt-5">
                         <div class="text-sm font-semibold text-slate-700 mb-3">Thông tin liên hệ</div>
                         <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 rounded-full bg-brand-light text-brand flex items-center justify-center font-bold text-xl overflow-hidden" id="chu-tro-avatar">
+                            <div class="w-12 h-12 rounded-full bg-brand-light text-brand flex items-center justify-center font-bold text-xl overflow-hidden"
+                                id="chu-tro-avatar">
                                 <!-- Avatar -->
                             </div>
                             <div>
@@ -121,7 +130,8 @@
                                 <div class="text-sm text-slate-500">Chủ trọ</div>
                             </div>
                         </div>
-                        <a id="chu-tro-sdt-link" href="#" class="mt-4 w-full border-2 border-brand text-brand font-semibold py-2.5 rounded-xl flex justify-center items-center gap-2 hover:bg-brand-light transition">
+                        <a id="chu-tro-sdt-link" href="#"
+                            class="mt-4 w-full border-2 border-brand text-brand font-semibold py-2.5 rounded-xl flex justify-center items-center gap-2 hover:bg-brand-light transition">
                             <span class="material-symbols-outlined">call</span> <span id="chu-tro-sdt"></span>
                         </a>
                     </div>
@@ -132,7 +142,8 @@
 </div>
 
 <!-- Modal Đặt lịch (Giống trang Tìm phòng) -->
-<div id="modal-dat-lich" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] items-center justify-center p-4">
+<div id="modal-dat-lich"
+    class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-in">
         <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
             <h3 class="font-bold text-lg text-slate-800">Đặt lịch xem phòng</h3>
@@ -142,24 +153,34 @@
         </div>
         <form id="form-dat-lich" onsubmit="guiDatLich(event)" class="p-6 space-y-4">
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên liên hệ <span class="text-red-500">*</span></label>
-                <input type="text" id="dl-ten" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên liên hệ <span
+                        class="text-red-500">*</span></label>
+                <input type="text" id="dl-ten" required
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Số điện thoại <span class="text-red-500">*</span></label>
-                <input type="tel" id="dl-sdt" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Số điện thoại <span
+                        class="text-red-500">*</span></label>
+                <input type="tel" id="dl-sdt" required
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ngày & Giờ hẹn <span class="text-red-500">*</span></label>
-                <input type="datetime-local" id="dl-ngay-hen" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ngày & Giờ hẹn <span
+                        class="text-red-500">*</span></label>
+                <input type="datetime-local" id="dl-ngay-hen" required
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ghi chú</label>
-                <textarea id="dl-ghi-chu" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition"></textarea>
+                <textarea id="dl-ghi-chu" rows="2"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition"></textarea>
             </div>
             <div class="pt-2 flex gap-3">
-                <button type="button" onclick="dongModalDatLich()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition">Hủy</button>
-                <button type="submit" class="flex-1 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-medium rounded-xl shadow-sm transition">Gửi yêu cầu</button>
+                <button type="button" onclick="dongModalDatLich()"
+                    class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition">Hủy</button>
+                <button type="submit"
+                    class="flex-1 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-medium rounded-xl shadow-sm transition">Gửi
+                    yêu cầu</button>
             </div>
         </form>
     </div>
@@ -169,7 +190,7 @@
 {% block extra_js %}
 <script>
     // Lấy mã phòng từ Jinja2 truyền sang
-    const maPhong = {{ ma_phong }};
+    const maPhong = Number("{{ ma_phong }}");
     const token = localStorage.getItem('access_token');
 
     document.addEventListener("DOMContentLoaded", async () => {
@@ -181,25 +202,34 @@
                 return;
             }
             const phong = await res.json();
-            
+
             // Render text
             document.getElementById('bc-tieu-de').innerText = phong.tieu_de;
             document.getElementById('tieu-de').innerText = phong.tieu_de;
             document.getElementById('dia-chi').innerText = phong.dia_chi;
             document.getElementById('mo-ta').innerText = phong.mo_ta;
-            
+
             // Render thông số
             document.getElementById('gia-thue').innerText = new Intl.NumberFormat('vi-VN').format(phong.gia_thue) + " đ";
             document.getElementById('tien-coc').innerText = new Intl.NumberFormat('vi-VN').format(phong.tien_coc) + " đ";
             document.getElementById('dien-tich').innerText = phong.dien_tich_m2 + " m²";
             document.getElementById('so-nguoi').innerText = phong.so_nguoi_toi_da + " người";
             document.getElementById('trang-thai').innerText = phong.trang_thai_phong === 'AVAILABLE' ? "Còn trống" : "Đã thuê";
+            if (phong.trang_thai_phong !== 'AVAILABLE') {
+                document.getElementById('trang-thai').classList.replace('text-emerald-600', 'text-red-500');
+                const btnDl = document.getElementById('btn-dat-lich');
+                if (btnDl) {
+                    btnDl.disabled = true;
+                    btnDl.className = 'w-full bg-slate-200 text-slate-500 font-bold text-lg py-3 rounded-xl mb-3 flex justify-center items-center gap-2 cursor-not-allowed';
+                    btnDl.innerHTML = '<span class="material-symbols-outlined">block</span> Phòng đã được thuê';
+                }
+            }
 
             // Render Chủ trọ
             document.getElementById('chu-tro-ten').innerText = phong.chu_tro.ho_ten;
             document.getElementById('chu-tro-sdt').innerText = phong.chu_tro.so_dien_thoai;
             document.getElementById('chu-tro-sdt-link').href = `tel:${phong.chu_tro.so_dien_thoai}`;
-            
+
             const avatarBox = document.getElementById('chu-tro-avatar');
             if (phong.chu_tro.avatar) {
                 avatarBox.innerHTML = `<img src="${phong.chu_tro.avatar}" class="w-full h-full object-cover">`;
@@ -210,7 +240,7 @@
             // Render Hình ảnh
             const dsAnh = phong.danh_sach_anh;
             document.getElementById('so-luong-anh').innerText = dsAnh.length + " ảnh";
-            
+
             if (dsAnh.length > 0) {
                 document.getElementById('anh-chinh').src = dsAnh[0];
                 const thumbBox = document.getElementById('danh-sach-thumb');
@@ -227,6 +257,9 @@
             // Hiển thị nội dung
             document.getElementById('loading').classList.add('hidden');
             document.getElementById('main-content').classList.remove('hidden');
+
+            await taiDanhGia();
+            await kiemTraQuyenDanhGia();
 
         } catch (error) {
             console.error("Lỗi:", error);
@@ -247,11 +280,32 @@
     }
 
     // --- LOGIC ĐẶT LỊCH ---
-    function moModalDatLich() {
-        if (!token) {
-            alert("Vui lòng đăng nhập để đặt lịch!");
-            window.location.href = '/dang-nhap';
-            return;
+    function datMinNgayHen() {
+        const input = document.getElementById('dl-ngay-hen');
+        if (!input) return;
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        input.min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    async function moModalDatLich() {
+        datMinNgayHen();
+        const currentToken = localStorage.getItem('access_token');
+        const tenInput = document.getElementById('dl-ten');
+        const sdtInput = document.getElementById('dl-sdt');
+        if (currentToken && (!tenInput.value || !sdtInput.value)) {
+            try {
+                const meRes = await fetch('/xac-thuc/toi', {
+                    headers: { 'Authorization': 'Bearer ' + currentToken }
+                });
+                if (meRes.status === 401) {
+                    localStorage.removeItem('access_token');
+                } else if (meRes.ok) {
+                    const me = await meRes.json();
+                    if (!tenInput.value && me.ho_ten) tenInput.value = me.ho_ten;
+                    if (!sdtInput.value && me.so_dien_thoai) sdtInput.value = me.so_dien_thoai;
+                }
+            } catch (e) { /* bỏ qua nếu không tải được hồ sơ */ }
         }
         document.getElementById('modal-dat-lich').classList.remove('hidden');
         document.getElementById('modal-dat-lich').classList.add('flex');
@@ -264,35 +318,140 @@
 
     async function guiDatLich(event) {
         event.preventDefault();
+        const currentToken = localStorage.getItem('access_token');
+        const rawNgay = document.getElementById('dl-ngay-hen').value;
+        const ngayHen = rawNgay.length === 16 ? rawNgay + ':00' : rawNgay;
         const duLieu = {
-            ten_lien_he: document.getElementById('dl-ten').value,
-            sdt_lien_he: document.getElementById('dl-sdt').value,
-            ngay_hen: new Date(document.getElementById('dl-ngay-hen').value).toISOString(),
-            ghi_chu: document.getElementById('dl-ghi-chu').value
+            ten_lien_he: document.getElementById('dl-ten').value.trim(),
+            sdt_lien_he: document.getElementById('dl-sdt').value.trim(),
+            ngay_hen: ngayHen,
+            ghi_chu: document.getElementById('dl-ghi-chu').value.trim() || null
         };
 
+        const headers = { 'Content-Type': 'application/json' };
+        if (currentToken) headers['Authorization'] = 'Bearer ' + currentToken;
+
         try {
-            const response = await fetch(`/dat-lich/${maPhong}`, {
+            const res = await fetch(`/dat-lich/${maPhong}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                headers: headers,
                 body: JSON.stringify(duLieu)
             });
-
-            if (response.ok) {
-                alert("Gửi yêu cầu thành công! Chủ trọ sẽ sớm liên hệ với bạn.");
-                dongModalDatLich();
-            } else {
-                const err = await response.json();
-                alert("Lỗi: " + (err.detail || "Không thể đặt lịch"));
+            if (!res.ok) {
+                let msg = 'Không thể đặt lịch';
+                try {
+                    const err = await res.json();
+                    if (typeof err.detail === 'string') msg = err.detail;
+                    else if (Array.isArray(err.detail)) msg = err.detail.map(d => d.msg).join('; ');
+                } catch (e) {}
+                throw new Error(msg);
             }
+            thongBao('success', currentToken
+                ? 'Gửi yêu cầu thành công! Chủ trọ sẽ sớm liên hệ với bạn.'
+                : 'Đặt lịch thành công! Vào mục Lịch hẹn và nhập đúng họ tên + SĐT để xem.');
+            dongModalDatLich();
         } catch (error) {
-            alert("Lỗi kết nối server!");
+            thongBao('error', error.message || 'Không thể đặt lịch');
         }
     }
-    ocument.getElementById('loading').classList.add('hidden');
-            document.getElementById('main-content').classList.remove('hidden');
-            
-            taiDanhGia(); // Tải danh sách đánh giá
-            kiemTraQuyenDanhGia();
+
+    // --- LOGIC ĐÁNH GIÁ ---
+    let maHopDongCuaToi = null;
+
+    function chonSao(soSao) {
+        document.getElementById('dg-so-sao').value = soSao;
+        const container = document.getElementById('chon-sao');
+        if (!container) return;
+        container.innerHTML = '';
+        for (let i = 1; i <= 5; i++) {
+            const active = i <= soSao ? 'text-amber-400' : 'text-slate-300';
+            container.innerHTML += `<span onclick="chonSao(${i})" class="material-symbols-outlined text-3xl cursor-pointer select-none ${active}">star</span>`;
+        }
+    }
+
+    async function taiDanhGia() {
+        const box = document.getElementById('danh-sach-danh-gia');
+        const tongQuan = document.getElementById('tong-quan-sao');
+        try {
+            const res = await fetch(`/danh-gia/phong/${maPhong}`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const ds = await res.json();
+
+            if (!ds.length) {
+                tongQuan.innerText = 'Chưa có đánh giá';
+                box.innerHTML = '<p class="text-sm text-slate-500 italic">Chưa có đánh giá nào cho phòng này.</p>';
+                return;
+            }
+
+            const tb = (ds.reduce((s, d) => s + d.so_sao, 0) / ds.length).toFixed(1);
+            tongQuan.innerHTML = `<span class="font-bold text-amber-500">${tb} ★</span> (${ds.length} đánh giá)`;
+            box.innerHTML = '';
+            ds.forEach(d => {
+                const saoHtml = '★'.repeat(d.so_sao) + '☆'.repeat(5 - d.so_sao);
+                const ngay = new Date(d.ngay_tao).toLocaleDateString('vi-VN');
+                box.innerHTML += `
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-semibold text-sm text-slate-800">${thoatHtml(d.ten_nguoi_danh_gia || 'Khách thuê')}</span>
+                            <span class="text-xs text-slate-400">${ngay}</span>
+                        </div>
+                        <div class="text-amber-400 text-sm mb-1">${saoHtml}</div>
+                        <p class="text-sm text-slate-600">${thoatHtml(d.nhan_xet || '')}</p>
+                    </div>`;
+            });
+        } catch (err) {
+            box.innerHTML = '<p class="text-sm text-slate-500 italic">Không thể tải đánh giá.</p>';
+        }
+    }
+
+    async function kiemTraQuyenDanhGia() {
+        if (!token) return;
+        try {
+            const res = await fetch('/hop-dong/nguoi-thue', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const dsHd = await res.json();
+            const hd = dsHd.find(h => h.ma_phong === maPhong && (h.trang_thai === 'ACTIVE' || h.trang_thai === 'ENDED'));
+            if (hd) {
+                maHopDongCuaToi = hd.ma_hop_dong;
+                chonSao(5);
+                document.getElementById('khu-vuc-gui-danh-gia').classList.remove('hidden');
+            }
+        } catch (err) {
+            console.error('Lỗi kiểm tra quyền đánh giá:', err);
+        }
+    }
+
+    async function guiDanhGia() {
+        if (!token || !maHopDongCuaToi) return;
+        const soSao = parseInt(document.getElementById('dg-so-sao').value || '5', 10);
+        const nhanXet = document.getElementById('dg-nhan-xet').value.trim();
+
+        try {
+            const res = await fetch('/danh-gia/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    ma_hop_dong: maHopDongCuaToi,
+                    so_sao: soSao,
+                    nhan_xet: nhanXet || null
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Cảm ơn bạn đã gửi đánh giá!');
+                document.getElementById('khu-vuc-gui-danh-gia').classList.add('hidden');
+                await taiDanhGia();
+            } else {
+                alert('Lỗi: ' + (data.detail || 'Không thể gửi đánh giá'));
+            }
+        } catch (err) {
+            alert('Lỗi kết nối server!');
+        }
+    }
 </script>
 {% endblock %}

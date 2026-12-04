@@ -1,13 +1,22 @@
 from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from ung_dung.co_so_du_lieu.mo_hinh import YeuThich, Phong
+from ung_dung.co_so_du_lieu.mo_hinh import YeuThich, Phong, TrangThaiTinDang
 
 
 async def thay_doi_yeu_thich(
     phien: AsyncSession, ma_nguoi_dung: int, ma_phong: int
 ) -> bool:
     """Trả về True nếu thêm vào yêu thích, False nếu xóa khỏi yêu thích"""
+    phong_kq = await phien.execute(
+        select(Phong).where(
+            Phong.ma_phong == ma_phong,
+            Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+        )
+    )
+    if not phong_kq.scalar_one_or_none():
+        raise ValueError("Phòng không tồn tại hoặc chưa được duyệt")
+
     ket_qua = await phien.execute(
         select(YeuThich).where(
             YeuThich.ma_nguoi_thue == ma_nguoi_dung, YeuThich.ma_phong == ma_phong
@@ -38,10 +47,11 @@ async def lay_danh_sach_phong_yeu_thich(
     )
     danh_sach_phong = list(ket_qua.scalars().all())
 
-    # Gán ảnh chính
+    # Gán ảnh chính nhất quán
+    from ung_dung.thao_tac.phong import chon_anh_chinh
+
     for p in danh_sach_phong:
-        if p.danh_sach_anh:
-            p.anh_chinh = p.danh_sach_anh[0].duong_dan_anh
+        p.anh_chinh = chon_anh_chinh(p)
 
     return danh_sach_phong
 

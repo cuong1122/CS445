@@ -9,6 +9,31 @@
         <p class="text-sm text-slate-500 mt-1">Theo dõi trạng thái các lịch hẹn xem phòng của bạn</p>
     </div>
 
+    <div id="khung-tra-cuu" class="hidden bg-white rounded-2xl border border-slate-100 shadow-sm p-6 mb-6">
+        <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-800">Tra cứu lịch hẹn chưa đăng nhập</h2>
+            <p class="text-xs text-slate-500 mt-1">Nhập đúng họ tên và số điện thoại đã dùng khi đặt lịch để xem và quản lý lịch hẹn.</p>
+        </div>
+        <form id="form-tra-cuu" onsubmit="traCuuLichHen(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Họ tên <span class="text-red-500">*</span></label>
+                <input type="text" id="tc-ten" required minlength="2" placeholder="VD: Nguyễn Văn A"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Số điện thoại <span class="text-red-500">*</span></label>
+                <input type="tel" id="tc-sdt" required placeholder="VD: 0912345678"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+            </div>
+            <div>
+                <button type="submit"
+                    class="w-full px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl shadow-sm transition">
+                    Tra cứu lịch hẹn
+                </button>
+            </div>
+        </form>
+    </div>
+
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -31,54 +56,134 @@
 
 {% block extra_js %}
 <script>
-    const token = localStorage.getItem('access_token');
-    if (!token) window.location.href = '/dang-nhap';
+    let thongTinTraCuu = null;
+
+    function hienThiBangLichHen(data, laTraCuu = false) {
+        const tbody = document.getElementById('bang-lich-hen');
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `
+                <tr><td colspan="4" class="text-center py-16">
+                    <span class="material-symbols-outlined text-5xl text-slate-300 mb-3">event_note</span>
+                    <p class="text-slate-500">${laTraCuu
+                        ? 'Không tìm thấy lịch hẹn nào khớp với họ tên và số điện thoại đã nhập.'
+                        : 'Bạn chưa đặt lịch hẹn nào.'}</p>
+                    <a href="/tim-phong" class="inline-block mt-4 px-5 py-2 bg-brand text-white rounded-lg text-sm font-medium hover:bg-brand-hover transition">Tìm phòng ngay</a>
+                </td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = '';
+        data.forEach(item => {
+            const ngay = new Date(item.ngay_hen).toLocaleString('vi-VN');
+
+            let badge = '';
+            if (item.trang_thai === 'PENDING') {
+                badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Chờ xác nhận</span>`;
+            } else if (item.trang_thai === 'CONFIRMED') {
+                badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã xác nhận</span>`;
+            } else if (item.trang_thai === 'CANCELLED') {
+                badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Đã hủy</span>`;
+            } else {
+                badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Bị từ chối</span>`;
+            }
+
+            const coTheHuy = (item.trang_thai === 'PENDING' || item.trang_thai === 'CONFIRMED') && new Date(item.ngay_hen) > new Date();
+            const nutHuy = coTheHuy
+                ? `<button onclick="huyLichHen(${item.ma_dat_lich})" class="ml-2 px-2.5 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-semibold transition">Hủy lịch</button>`
+                : '';
+
+            tbody.innerHTML += `
+                <tr class="hover:bg-slate-50/50 transition">
+                    <td class="py-4 px-6">
+                        <a href="/phong-chi-tiet/${item.ma_phong}" class="font-bold text-brand hover:underline">Phòng #${item.ma_phong}</a>
+                        <div class="text-xs text-slate-400 mt-1">${thoatHtml(item.ten_lien_he)} • ${thoatHtml(item.sdt_lien_he)}</div>
+                    </td>
+                    <td class="py-4 px-6 text-slate-600">${ngay}</td>
+                    <td class="py-4 px-6">${badge}${nutHuy}</td>
+                    <td class="py-4 px-6 text-slate-600">${item.phan_hoi_chu_tro ? thoatHtml(item.phan_hoi_chu_tro) : '<i>Chưa có phản hồi</i>'}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function hienThiCheDoTraCuu(loiNhan = 'Vui lòng nhập đúng họ tên và số điện thoại đã đặt lịch để xem.') {
+        document.getElementById('khung-tra-cuu').classList.remove('hidden');
+        document.getElementById('bang-lich-hen').innerHTML = `
+            <tr><td colspan="4" class="text-center py-12 text-slate-500">${thoatHtml(loiNhan)}</td></tr>`;
+    }
 
     document.addEventListener("DOMContentLoaded", async () => {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            hienThiCheDoTraCuu();
+            return;
+        }
+
         try {
             const res = await fetch('/dat-lich/nguoi-thue', {
                 headers: { 'Authorization': 'Bearer ' + token }
             });
-            const data = await res.json();
-            const tbody = document.getElementById('bang-lich-hen');
-            
-            if (data.length === 0) {
-                tbody.innerHTML = `
-                    <tr><td colspan="4" class="text-center py-16">
-                        <span class="material-symbols-outlined text-5xl text-slate-300 mb-3">event_note</span>
-                        <p class="text-slate-500">Bạn chưa đặt lịch hẹn nào.</p>
-                        <a href="/tim-phong" class="inline-block mt-4 px-5 py-2 bg-brand text-white rounded-lg text-sm font-medium hover:bg-brand-hover transition">Tìm phòng ngay</a>
-                    </td></tr>`;
+            if (res.status === 401) {
+                localStorage.removeItem('access_token');
+                const userActions = document.getElementById('user-actions');
+                if (userActions) {
+                    userActions.innerHTML = `
+                        <a href="/dang-nhap" class="text-sm font-medium text-slate-700 hover:text-brand px-4 py-2">Đăng nhập</a>
+                        <a href="/dang-ky" class="bg-brand hover:bg-brand-hover text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-all">Đăng ký</a>
+                    `;
+                }
+                hienThiCheDoTraCuu();
                 return;
             }
-
-            tbody.innerHTML = '';
-            data.forEach(item => {
-                const ngay = new Date(item.ngay_hen).toLocaleString('vi-VN');
-                
-                let badge = '';
-                if (item.trang_thai === 'PENDING') {
-                    badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Chờ xác nhận</span>`;
-                } else if (item.trang_thai === 'CONFIRMED') {
-                    badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã xác nhận</span>`;
-                } else {
-                    badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Bị từ chối</span>`;
-                }
-
-                tbody.innerHTML += `
-                    <tr class="hover:bg-slate-50/50 transition">
-                        <td class="py-4 px-6">
-                            <a href="/phong-chi-tiet/${item.ma_phong}" class="font-bold text-brand hover:underline">Phòng #${item.ma_phong}</a>
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">${ngay}</td>
-                        <td class="py-4 px-6">${badge}</td>
-                        <td class="py-4 px-6 text-slate-600">${item.phan_hoi_chu_tro || '<i>Chưa có phản hồi</i>'}</td>
-                    </tr>
-                `;
-            });
+            if (!res.ok) {
+                hienThiCheDoTraCuu('Tài khoản hiện tại không dùng mục lịch người thuê. Bạn có thể tra cứu lịch đã đặt bằng họ tên và số điện thoại ở trên.');
+                return;
+            }
+            const data = await res.json();
+            document.getElementById('khung-tra-cuu').classList.remove('hidden');
+            hienThiBangLichHen(data, false);
         } catch (error) {
-            console.error("Lỗi:", error);
+            document.getElementById('bang-lich-hen').innerHTML = `<tr><td colspan="4" class="text-center py-10 text-red-500">Không kết nối được máy chủ</td></tr>`;
         }
     });
+
+    async function traCuuLichHen(event) {
+        if (event) event.preventDefault();
+        const ten = document.getElementById('tc-ten').value.trim();
+        const sdt = document.getElementById('tc-sdt').value.trim();
+        try {
+            const data = await goiApi('/dat-lich/tra-cuu', {
+                method: 'POST',
+                body: { ten_lien_he: ten, sdt_lien_he: sdt },
+                auth: false
+            });
+            thongTinTraCuu = { ten_lien_he: ten, sdt_lien_he: sdt };
+            hienThiBangLichHen(data, true);
+        } catch (error) {
+            thongBao('error', error.message || 'Không thể tra cứu lịch hẹn');
+        }
+    }
+
+    async function huyLichHen(maDatLich) {
+        const ok = await xacNhanHanhDong('Hủy lịch hẹn', 'Bạn có chắc muốn hủy lịch hẹn này?', 'Hủy lịch', true);
+        if (!ok) return;
+        try {
+            if (thongTinTraCuu) {
+                await goiApi(`/dat-lich/${maDatLich}/huy`, {
+                    method: 'PUT',
+                    body: thongTinTraCuu,
+                    auth: false
+                });
+                thongBao('success', 'Đã hủy lịch hẹn');
+                await traCuuLichHen();
+            } else {
+                await goiApi(`/dat-lich/${maDatLich}/huy`, { method: 'PUT' });
+                thongBao('success', 'Đã hủy lịch hẹn');
+                location.reload();
+            }
+        } catch (error) {
+            thongBao('error', error.message);
+        }
+    }
 </script>
 {% endblock %}

@@ -34,11 +34,11 @@
             <div class="w-full md:w-48 flex gap-2">
                 <div class="flex-1">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">DT từ (m²)</label>
-                    <input type="number" id="search-dt-min" placeholder="Min" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <input type="text" id="search-dt-min" inputmode="decimal" maxlength="7" placeholder="Min" oninput="this.value = this.value.replace(/,/g, '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                 </div>
                 <div class="flex-1">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Đến (m²)</label>
-                    <input type="number" id="search-dt-max" placeholder="Max" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <input type="text" id="search-dt-max" inputmode="decimal" maxlength="7" placeholder="Max" oninput="this.value = this.value.replace(/,/g, '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                 </div>
             </div>
             
@@ -137,6 +137,9 @@ async function taiDanhSachPhong(url = '/phong/') {
     
     try {
         const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
         const data = await response.json();
         
         document.getElementById('ket-qua-dem').innerText = `Tìm thấy ${data.length} phòng phù hợp`;
@@ -194,6 +197,7 @@ async function taiDanhSachPhong(url = '/phong/') {
         });
     } catch (error) {
         console.error("Lỗi tải danh sách phòng:", error);
+        document.getElementById('ket-qua-dem').innerText = 'Không thể tải danh sách phòng';
         container.innerHTML = '<p class="col-span-full text-center text-red-500">Lỗi kết nối đến server!</p>';
     }
 }
@@ -202,20 +206,42 @@ function thucHienTimKiem() {
     const tuKhoa = document.getElementById('search-tu-khoa').value.trim();
     const khuVuc = document.getElementById('search-khu-vuc').value;
     const gia = document.getElementById('search-gia').value;
-    const dtMin = document.getElementById('search-dt-min').value;
-    const dtMax = document.getElementById('search-dt-max').value;
+    const dtMinRaw = document.getElementById('search-dt-min').value.trim();
+    const dtMaxRaw = document.getElementById('search-dt-max').value.trim();
+
+    const dtMin = dtMinRaw !== '' ? Number(dtMinRaw) : null;
+    const dtMax = dtMaxRaw !== '' ? Number(dtMaxRaw) : null;
+
+    if ((dtMin !== null && (Number.isNaN(dtMin) || dtMin < 0)) ||
+        (dtMax !== null && (Number.isNaN(dtMax) || dtMax < 0))) {
+        thongBao('warning', 'Diện tích lọc không được là số âm');
+        return;
+    }
+    if (dtMin !== null && dtMax !== null && dtMin > dtMax) {
+        thongBao('warning', 'Diện tích tối thiểu không được lớn hơn diện tích tối đa');
+        return;
+    }
 
     let queryParams = new URLSearchParams();
     if (tuKhoa) queryParams.append('tu_khoa', tuKhoa);
     if (khuVuc) queryParams.append('ma_khu_vuc', khuVuc);
-    if (dtMin) queryParams.append('dien_tich_min', dtMin);
-    if (dtMax) queryParams.append('dien_tich_max', dtMax);
+    if (dtMinRaw !== '') queryParams.append('dien_tich_min', dtMinRaw);
+    if (dtMaxRaw !== '') queryParams.append('dien_tich_max', dtMaxRaw);
     
     if (gia) {
         const [min, max] = gia.split('-');
         queryParams.append('gia_min', min);
         queryParams.append('gia_max', max);
     }
+
+    const checkboxes = document.querySelectorAll('.tien-ich-checkbox:checked');
+    checkboxes.forEach(cb => {
+        queryParams.append('tien_ich_ids', cb.value);
+    });
+
+    const url = `/phong/?${queryParams.toString()}`;
+    taiDanhSachPhong(url);
+}
 
 async function taiDanhSachTienIch() {
     try {
@@ -238,12 +264,31 @@ async function taiDanhSachTienIch() {
 }
 
 // --- LOGIC YÊU THÍCH ---
+function xuLyHetHanDangNhap(chuyenTrang = false) {
+    localStorage.removeItem('access_token');
+    const userActions = document.getElementById('user-actions');
+    if (userActions) {
+        userActions.innerHTML = `
+            <a href="/dang-nhap" class="text-sm font-medium text-slate-700 hover:text-brand px-4 py-2">Đăng nhập</a>
+            <a href="/dang-ky" class="bg-brand hover:bg-brand-hover text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-all">Đăng ký</a>
+        `;
+    }
+    if (chuyenTrang) {
+        thongBao('warning', 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!');
+        setTimeout(() => window.location.href = '/dang-nhap', 800);
+    }
+}
+
 async function taiDanhSachYeuThich() {
     const token = localStorage.getItem('access_token');
     if (!token) return; 
 
     try {
         const res = await fetch('/yeu-thich/ids', { headers: { 'Authorization': 'Bearer ' + token }});
+        if (res.status === 401) {
+            xuLyHetHanDangNhap(false);
+            return;
+        }
         if (res.ok) {
             const danhSachId = await res.json();
             danhSachId.forEach(id => {
@@ -270,6 +315,10 @@ async function toggleYeuThich(maPhong) {
             method: 'POST',
             headers: { 'Authorization': 'Bearer ' + token }
         });
+        if (res.status === 401) {
+            xuLyHetHanDangNhap(true);
+            return;
+        }
         const data = await res.json();
 
         if (res.ok) {
@@ -290,14 +339,29 @@ async function toggleYeuThich(maPhong) {
 }
 
 // --- LOGIC ĐẶT LỊCH ---
-function datLichXemPhong(maPhong) {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
-        thongBao('warning', 'Vui lòng đăng nhập để đặt lịch!');
-        setTimeout(() => window.location.href = '/dang-nhap', 1500);
-        return;
-    }
+async function datLichXemPhong(maPhong) {
     document.getElementById('dl-ma-phong').value = maPhong;
+    const inputNgayHen = document.getElementById('dl-ngay-hen');
+    if (inputNgayHen) {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        inputNgayHen.min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+    const token = localStorage.getItem('access_token');
+    const tenInput = document.getElementById('dl-ten');
+    const sdtInput = document.getElementById('dl-sdt');
+    if (token && (!tenInput.value || !sdtInput.value)) {
+        try {
+            const meRes = await fetch('/xac-thuc/toi', { headers: { 'Authorization': 'Bearer ' + token } });
+            if (meRes.status === 401) {
+                xuLyHetHanDangNhap(false);
+            } else if (meRes.ok) {
+                const me = await meRes.json();
+                if (!tenInput.value && me.ho_ten) tenInput.value = me.ho_ten;
+                if (!sdtInput.value && me.so_dien_thoai) sdtInput.value = me.so_dien_thoai;
+            }
+        } catch (e) { /* bỏ qua nếu không tải được hồ sơ */ }
+    }
     document.getElementById('modal-dat-lich').classList.remove('hidden');
     document.getElementById('modal-dat-lich').classList.add('flex');
 }
@@ -312,38 +376,42 @@ async function guiDatLich(event) {
     const token = localStorage.getItem('access_token');
     const maPhong = document.getElementById('dl-ma-phong').value;
 
+    const rawNgay = document.getElementById('dl-ngay-hen').value;
+    const ngayHen = rawNgay.length === 16 ? rawNgay + ':00' : rawNgay;
     const duLieu = {
-        ten_lien_he: document.getElementById('dl-ten').value,
-        sdt_lien_he: document.getElementById('dl-sdt').value,
-        ngay_hen: new Date(document.getElementById('dl-ngay-hen').value).toISOString(),
-        ghi_chu: document.getElementById('dl-ghi-chu').value
+        ten_lien_he: document.getElementById('dl-ten').value.trim(),
+        sdt_lien_he: document.getElementById('dl-sdt').value.trim(),
+        ngay_hen: ngayHen,
+        ghi_chu: document.getElementById('dl-ghi-chu').value.trim() || null
     };
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
 
     try {
         const response = await fetch(`/dat-lich/${maPhong}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            headers: headers,
             body: JSON.stringify(duLieu)
         });
 
         if (response.ok) {
-            thongBao('success', 'Gửi yêu cầu đặt lịch thành công!');
+            thongBao('success', token
+                ? 'Gửi yêu cầu đặt lịch thành công!'
+                : 'Đặt lịch thành công! Vào mục Lịch hẹn và nhập đúng họ tên + SĐT để xem.');
             dongModal();
         } else {
-            const err = await response.json();
-            thongBao('error', err.detail || "Không thể đặt lịch");
+            let msg = "Không thể đặt lịch";
+            try {
+                const err = await response.json();
+                if (typeof err.detail === 'string') msg = err.detail;
+                else if (Array.isArray(err.detail)) msg = err.detail.map(d => d.msg).join('; ');
+            } catch (e) {}
+            thongBao('error', msg);
         }
     } catch (error) {
         thongBao('error', 'Lỗi kết nối server!');
     }
-}
-const checkboxes = document.querySelectorAll('.tien-ich-checkbox:checked');
-    checkboxes.forEach(cb => {
-        queryParams.append('tien_ich_ids', cb.value);
-    });
-
-    const url = `/phong/?${queryParams.toString()}`;
-    taiDanhSachPhong(url);
 }
 </script>
 {% endblock %}

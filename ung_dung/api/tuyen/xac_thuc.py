@@ -78,6 +78,14 @@ async def dang_nhap(
     phien: AsyncSession = Depends(lay_phien_csdl),
 ):
     nguoi_dung = await lay_nguoi_dung_theo_ten_dang_nhap(phien, hinh_thuc.username)
+    if not nguoi_dung or not kiem_tra_mat_khau(
+        hinh_thuc.password, nguoi_dung.mat_khau_hash
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Tên đăng nhập hoặc mật khẩu không chính xác",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     if nguoi_dung.trang_thai != TrangThaiNguoiDung.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

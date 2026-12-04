@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Chưa có ảnh phòng">
+  <rect width="800" height="500" fill="#ECEFEA"/>
+  <g fill="none" stroke="#717971" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="330" y="175" width="140" height="105" rx="12"/>
+    <circle cx="372" cy="212" r="12"/>
+    <path d="M338 266l36-38 26 24 22-20 40 34"/>
+  </g>
+  <text x="400" y="320" text-anchor="middle" font-family="Roboto, system-ui, sans-serif" font-size="20" font-weight="500" fill="#414942">Chưa có ảnh phòng</text>
+</svg>

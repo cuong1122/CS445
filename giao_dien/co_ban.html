@@ -1,19 +1,22 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Trọ Xanh{% endblock %}</title>
-    
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Material Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
     <!-- SweetAlert2 (Thư viện thông báo) -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    
+
     <!-- Cấu hình màu sắc chung -->
     <script>
         tailwind.config = {
@@ -28,11 +31,19 @@
         }
     </script>
     <style>
-        body { background-color: #f8fafc; color: #0f172a; font-family: 'Inter', sans-serif; }
-        ::-webkit-scrollbar { display: none; }
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-family: 'Inter', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
+
 <body class="min-h-screen flex flex-col antialiased">
 
     <!-- HEADER CHUNG (Có thể tùy biến bằng block) -->
@@ -56,6 +67,7 @@
                 <a href="/tim-phong" class="hover:text-brand transition-colors">Trang chủ</a>
                 <a href="/tim-phong" class="hover:text-brand transition-colors">Tìm phòng trọ</a>
                 <a href="/lich-hen-cua-toi" class="hover:text-brand transition-colors">Lịch hẹn</a>
+                <a href="/hop-dong-cua-toi" class="hover:text-brand transition-colors">Hợp đồng</a>
                 <a href="/hoa-don-cua-toi" class="hover:text-brand transition-colors">Hóa đơn</a>
             </nav>
 
@@ -74,7 +86,8 @@
 
     <!-- FOOTER CHUNG -->
     <footer class="w-full border-t border-slate-200 bg-white py-6 mt-auto">
-        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div
+            class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
             <div>© 2026 Trọ Xanh Housing. Cổng thông tin & Quản lý phòng trọ sinh viên.</div>
             <div class="flex items-center gap-6">
                 <a href="#" class="hover:text-slate-800">Điều khoản</a>
@@ -86,11 +99,12 @@
 
     <!-- SCRIPT CHUNG -->
     <script>
+
         // 1. Xử lý hiển thị User / Nút Đăng nhập
-        document.addEventListener("DOMContentLoaded", function() {
+        document.addEventListener("DOMContentLoaded", function () {
             const token = localStorage.getItem('access_token');
             const userActions = document.getElementById('user-actions');
-            
+
             if (userActions) {
                 if (token) {
                     // Nếu có token -> Hiển thị Dashboard & Avatar
@@ -143,9 +157,66 @@
             });
             return result.isConfirmed;
         }
+        // 3. GỌI API DÙNG CHUNG
+        // - auth=true: tự gắn token, chưa đăng nhập thì chuyển về trang đăng nhập
+        // - Lỗi: ném Error có message tiếng Việt để nơi gọi hiển thị bằng thongBao
+        async function goiApi(url, { method = 'GET', body = null, auth = true } = {}) {
+            const headers = {};
+            if (auth) {
+                const token = localStorage.getItem('access_token');
+                if (!token) {
+                    window.location.href = '/dang-nhap';
+                    throw new Error('Bạn chưa đăng nhập');
+                }
+                headers['Authorization'] = 'Bearer ' + token;
+            }
+            if (body !== null) headers['Content-Type'] = 'application/json';
+
+            let res;
+            try {
+                res = await fetch(url, {
+                    method,
+                    headers,
+                    body: body !== null ? JSON.stringify(body) : null
+                });
+            } catch (e) {
+                throw new Error('Không kết nối được máy chủ');
+            }
+
+            if (auth && res.status === 401) {
+                localStorage.removeItem('access_token');
+                thongBao('warning', 'Phiên đăng nhập đã hết hạn');
+                setTimeout(() => { window.location.href = '/dang-nhap'; }, 800);
+                throw new Error('Phiên đăng nhập đã hết hạn');
+            }
+
+            let data = null;
+            try { data = await res.json(); } catch (e) { /* phản hồi không có body */ }
+
+            if (!res.ok) {
+                let msg = 'Có lỗi xảy ra, vui lòng thử lại';
+                if (data && typeof data.detail === 'string') {
+                    msg = data.detail;
+                } else if (data && Array.isArray(data.detail)) {
+                    msg = data.detail.map(d => d.msg).join('; ');
+                }
+                const err = new Error(msg);
+                err.status = res.status;
+                throw err;
+            }
+            return data;
+        }
+
+        // 4. Chống XSS khi chèn text người dùng nhập vào innerHTML
+        function thoatHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
     </script>
-    
+
     <!-- BLOCK JS CHO TỪNG TRANG (Chỉ để 1 lần duy nhất) -->
     {% block extra_js %}{% endblock %}
 </body>
+
 </html>

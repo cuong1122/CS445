@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung
+from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro
 from ung_dung.co_so_du_lieu.luoc_do import DangKyYeuCau
 from ung_dung.loi.bao_mat import bam_mat_khau
 
@@ -41,6 +41,7 @@ async def kiem_tra_ton_tai(
 
 
 async def tao_nguoi_dung_moi(phien: AsyncSession, du_lieu: DangKyYeuCau) -> NguoiDung:
+    la_chu_tro = du_lieu.vai_tro == VaiTro.LANDLORD
     nguoi_dung_moi = NguoiDung(
         ten_dang_nhap=du_lieu.ten_dang_nhap,
         mat_khau_hash=bam_mat_khau(du_lieu.mat_khau),  # ⚠️ băm ngay tại đây
@@ -48,6 +49,12 @@ async def tao_nguoi_dung_moi(phien: AsyncSession, du_lieu: DangKyYeuCau) -> Nguo
         email=du_lieu.email,
         so_dien_thoai=du_lieu.so_dien_thoai,
         vai_tro=du_lieu.vai_tro,
+        cccd_ma_hoa=du_lieu.so_cccd.strip() if la_chu_tro and du_lieu.so_cccd else None,
+        dia_chi_nha_tro=(
+            du_lieu.dia_chi_nha_tro.strip()
+            if la_chu_tro and du_lieu.dia_chi_nha_tro
+            else None
+        ),
     )
     phien.add(nguoi_dung_moi)
     await phien.commit()

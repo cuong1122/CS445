@@ -1,3 +1,4 @@
+from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -26,6 +27,8 @@ async def tao_danh_gia(
     hop_dong = ket_qua.scalar_one_or_none()
     if not hop_dong:
         raise ValueError("Bạn không có quyền đánh giá hoặc hợp đồng chưa có hiệu lực!")
+    if hop_dong.ngay_bat_dau > date.today():
+        raise ValueError("Hợp đồng chưa tới ngày bắt đầu, chưa thể gửi đánh giá!")
 
     # 2. Kiểm tra xem hợp đồng này đã được đánh giá chưa (do cột unique=True)
     ket_qua_dg = await phien.execute(

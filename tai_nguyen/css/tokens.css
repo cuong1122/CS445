@@ -1,0 +1,104 @@
+/* Material Design 3 Design Tokens - Seed #23734D (Trọ Xanh) */
+:root {
+  color-scheme: light;
+
+  /* Màu sắc ngữ nghĩa (Light) */
+  --md-sys-color-primary: #23734D;
+  --md-sys-color-primary-hover: #1B5E3E;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #A8F2C6;
+  --md-sys-color-on-primary-container: #00210F;
+  --md-sys-color-secondary-container: #D0E8D5;
+  --md-sys-color-on-secondary-container: #0B1F13;
+
+  --md-sys-color-surface: #F8FAF6;
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-low: #F2F5F0;
+  --md-sys-color-surface-container: #ECEFEA;
+  --md-sys-color-surface-container-high: #E6E9E4;
+  --md-sys-color-on-surface: #191C1A;
+  --md-sys-color-on-surface-variant: #414942;
+
+  --md-sys-color-outline: #717971;
+  --md-sys-color-outline-variant: #C1C9C0;
+
+  --md-sys-color-error: #BA1A1A;
+  --md-sys-color-on-error: #FFFFFF;
+  --md-sys-color-error-container: #FFDAD6;
+  --md-sys-color-on-error-container: #410002;
+  --md-sys-color-scrim: #000000;
+
+  /* Hình dạng bo góc */
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* Độ cao elevation */
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1: 0 1px 2px rgba(0, 0, 0, 0.30), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-level2: 0 1px 2px rgba(0, 0, 0, 0.30), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
+
+  /* Chuyển động */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short2: 100ms;
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium2: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --md-sys-motion-duration-short2: 0ms;
+    --md-sys-motion-duration-short4: 0ms;
+    --md-sys-motion-duration-medium2: 0ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: "Roboto", system-ui, -apple-system, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* SweetAlert2 đồng bộ M3 */
+.m3-swal-popup {
+  border-radius: var(--md-sys-shape-corner-extra-large) !important;
+  background-color: var(--md-sys-color-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+.m3-swal-confirm {
+  background-color: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-primary) !important;
+  border-radius: var(--md-sys-shape-corner-full) !important;
+  padding: 0 24px !important;
+  height: 40px !important;
+  font-weight: 500 !important;
+}
+.m3-swal-confirm-danger {
+  background-color: var(--md-sys-color-error) !important;
+  color: var(--md-sys-color-on-error) !important;
+  border-radius: var(--md-sys-shape-corner-full) !important;
+  padding: 0 24px !important;
+  height: 40px !important;
+  font-weight: 500 !important;
+}
+.m3-swal-cancel {
+  background-color: transparent !important;
+  color: var(--md-sys-color-primary) !important;
+  border: 1px solid var(--md-sys-color-outline) !important;
+  border-radius: var(--md-sys-shape-corner-full) !important;
+  padding: 0 24px !important;
+  height: 40px !important;
+  font-weight: 500 !important;
+}

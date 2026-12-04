@@ -35,17 +35,11 @@
 
 {% block extra_js %}
 <script>
-    const token = localStorage.getItem('access_token');
-    if (!token) window.location.href = '/dang-nhap';
-
     document.addEventListener("DOMContentLoaded", async () => {
+        const tbody = document.getElementById('bang-hoa-don');
         try {
-            const res = await fetch('/chi-phi/nguoi-thue', { 
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
-            const data = await res.json();
-            const tbody = document.getElementById('bang-hoa-don');
-            
+            const data = await goiApi('/chi-phi/nguoi-thue');
+
             if (data.length === 0) {
                 tbody.innerHTML = `
                     <tr><td colspan="6" class="text-center py-16">
@@ -54,16 +48,16 @@
                     </td></tr>`;
                 return;
             }
-            
+
             tbody.innerHTML = '';
             data.forEach(cp => {
                 const format = (num) => new Intl.NumberFormat('vi-VN').format(num);
                 const thang = cp.thang_tinh_phi.split('-')[1] + '/' + cp.thang_tinh_phi.split('-')[0];
-                
-                const trangThai = cp.ngay_thanh_toan 
+
+                const trangThai = cp.ngay_thanh_toan
                     ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã thanh toán</span>`
                     : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Chưa thanh toán</span>`;
-                
+
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50/50 transition">
                         <td class="py-4 px-6 font-bold text-slate-800">Tháng ${thang}</td>
@@ -76,7 +70,7 @@
                 `;
             });
         } catch (error) {
-            console.error("Lỗi:", error);
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-red-500">${thoatHtml(error.message)}</td></tr>`;
         }
     });
 </script>

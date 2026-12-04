@@ -7,11 +7,11 @@
 {% block content %}
 <div class="min-h-screen bg-[#edf3f8] flex items-center justify-center p-4 py-10">
     <main class="w-full max-w-[540px] bg-white rounded-3xl shadow-[0_12px_40px_-12px_rgba(15,23,42,0.08)] p-7 sm:p-10">
-        
+
         <!-- Header Form -->
         <header class="flex flex-col items-center text-center mb-7">
             <div class="w-12 h-12 rounded-xl bg-brand-light flex items-center justify-center mb-4">
-                <span class="material-symbols-outlined text-brand text-[28px]">domain</span>
+                <span class="material-symbols-outlined text-brand text-[26px]">domain</span>
             </div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Đăng ký tài khoản</h1>
         </header>
@@ -19,59 +19,169 @@
         <!-- Role Switcher -->
         <section class="mb-6">
             <div class="bg-slate-100 p-1 rounded-xl flex items-center">
-                <button type="button" onclick="chonVaiTro('TENANT', this)" id="tab-tenant" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 transition-colors">
+                <button type="button" onclick="chonVaiTro('TENANT')" id="tab-tenant"
+                        class="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium bg-brand text-white shadow-sm flex items-center justify-center gap-2 transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">person</span>
                     Người thuê
                 </button>
-                <button type="button" onclick="chonVaiTro('LANDLORD', this)" id="tab-landlord" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium bg-brand text-white shadow-sm flex items-center justify-center gap-2 transition-colors">
+                <button type="button" onclick="chonVaiTro('LANDLORD')" id="tab-landlord"
+                        class="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">home</span>
                     Chủ trọ
                 </button>
             </div>
-            <input type="hidden" id="vai-tro" value="LANDLORD">
+            <input type="hidden" id="vai-tro" value="TENANT">
         </section>
 
         <!-- Form Đăng ký -->
         <form id="form-dang-ky" onsubmit="xuLyDangKy(event)" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
-                
+
+                <!-- Họ và tên -->
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Họ và tên <span class="text-red-500">*</span></label>
-                    <input id="reg-ho-ten" required type="text" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <label for="reg-ho-ten" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Họ và tên <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-ho-ten" required type="text"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">badge</span>
+                    </div>
                 </div>
 
+                <!-- Tên đăng nhập -->
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Tên đăng nhập <span class="text-red-500">*</span></label>
-                    <input id="reg-ten" required minlength="3" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <label for="reg-ten" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Tên đăng nhập <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-ten" required minlength="3" maxlength="50" type="text"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">alternate_email</span>
+                    </div>
                 </div>
 
+                <!-- Số điện thoại -->
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Số điện thoại <span class="text-red-500">*</span></label>
-                    <input id="reg-sdt" required minlength="10" type="tel" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <label for="reg-sdt" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Số điện thoại <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-sdt" required minlength="10" maxlength="15" type="tel"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">call</span>
+                    </div>
                 </div>
 
+                <!-- Email -->
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Email <span class="text-red-500">*</span></label>
-                    <input id="reg-email" required type="email" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <label for="reg-email" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Email <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-email" required type="email"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">mail</span>
+                    </div>
                 </div>
 
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Mật khẩu <span class="text-red-500">*</span></label>
-                    <input id="reg-mat-khau" required minlength="6" type="password" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                <!-- Trường riêng cho Chủ trọ: Số CCCD & Địa chỉ nhà trọ -->
+                <div id="wrap-cccd" class="hidden">
+                    <label for="reg-cccd" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Số CCCD <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-cccd" minlength="9" maxlength="20" type="text"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">credit_card</span>
+                    </div>
+                </div>
+
+                <div id="wrap-dia-chi-nha-tro" class="hidden">
+                    <label for="reg-dia-chi-nha-tro" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Địa chỉ nhà trọ <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-dia-chi-nha-tro" maxlength="255" type="text"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">location_on</span>
+                    </div>
+                </div>
+
+                <!-- Mật khẩu -->
+                <div>
+                    <label for="reg-mat-khau" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Mật khẩu <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-mat-khau" required minlength="6" maxlength="128" type="password"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <button type="button" onclick="toggleMatKhau('reg-mat-khau', this)"
+                                class="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 flex items-center"
+                                aria-label="Hiện hoặc ẩn mật khẩu">
+                            <span class="material-symbols-outlined text-[18px]">visibility</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Xác nhận mật khẩu -->
+                <div>
+                    <label for="reg-xac-nhan-mat-khau" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Xác nhận mật khẩu <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input id="reg-xac-nhan-mat-khau" required minlength="6" maxlength="128" type="password"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <button type="button" onclick="toggleMatKhau('reg-xac-nhan-mat-khau', this)"
+                                class="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 flex items-center"
+                                aria-label="Hiện hoặc ẩn xác nhận mật khẩu">
+                            <span class="material-symbols-outlined text-[18px]">visibility</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
+            <!-- Điều khoản -->
+            <div class="pt-1 flex items-center gap-2.5">
+                <input id="reg-dong-y" type="checkbox" required checked
+                       class="w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand cursor-pointer">
+                <label for="reg-dong-y" class="text-xs text-slate-600 select-none">
+                    Tôi đồng ý với
+                    <a href="#" class="text-brand font-medium hover:underline">Điều khoản dịch vụ</a>
+                    và
+                    <a href="#" class="text-brand font-medium hover:underline">Chính sách bảo mật</a>
+                    của Trọ Xanh.
+                </label>
+            </div>
+
             <!-- Nút Submit -->
-            <div class="pt-2">
-                <button type="submit" class="w-full bg-brand hover:bg-brand-hover text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-sm transition-colors flex justify-center items-center gap-2">
+            <div class="pt-1">
+                <button type="submit"
+                        class="w-full bg-brand hover:bg-brand-hover text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-sm transition-colors flex justify-center items-center gap-2">
                     <span class="material-symbols-outlined text-[18px]">person_add</span>
                     Đăng ký
                 </button>
             </div>
-            
+
             <div id="ket-qua" class="hidden mt-4 p-3 rounded-lg text-sm text-center"></div>
         </form>
 
-        <footer class="mt-6 text-center">
-            <p class="text-xs text-slate-500">Đã có tài khoản? <a href="/dang-nhap" class="text-brand font-semibold hover:underline">Đăng nhập</a></p>
+        <footer class="mt-6 text-center space-y-2.5">
+            <p class="text-xs text-slate-500">
+                Đã có tài khoản?
+                <a href="/dang-nhap" class="text-brand font-semibold hover:underline">Đăng nhập</a>
+            </p>
+            <div class="flex items-center justify-center gap-4 text-[11px] text-slate-400">
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]">verified_user</span>
+                    Bảo mật thông tin
+                </span>
+                <span>•</span>
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]">support_agent</span>
+                    Hỗ trợ 24/7
+                </span>
+            </div>
         </footer>
     </main>
 </div>
@@ -79,33 +189,94 @@
 
 {% block extra_js %}
 <script>
-    // Logic đổi Tab Vai trò
-    function chonVaiTro(vaiTro, btn) {
+    const activeTabClass = "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium bg-brand text-white shadow-sm flex items-center justify-center gap-2 transition-colors";
+    const inactiveTabClass = "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 transition-colors";
+
+    function chonVaiTro(vaiTro) {
         document.getElementById('vai-tro').value = vaiTro;
-        const tabs = document.querySelectorAll('.role-tab');
-        // Reset classes
-        document.getElementById('tab-tenant').className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 transition-colors";
-        document.getElementById('tab-landlord').className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center justify-center gap-2 transition-colors";
-        // Set active class
-        btn.className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium bg-brand text-white shadow-sm flex items-center justify-center gap-2 transition-colors";
+
+        const tabTenant = document.getElementById('tab-tenant');
+        const tabLandlord = document.getElementById('tab-landlord');
+        const wrapCccd = document.getElementById('wrap-cccd');
+        const wrapDiaChi = document.getElementById('wrap-dia-chi-nha-tro');
+        const inputCccd = document.getElementById('reg-cccd');
+        const inputDiaChi = document.getElementById('reg-dia-chi-nha-tro');
+
+        if (vaiTro === 'LANDLORD') {
+            tabTenant.className = inactiveTabClass;
+            tabLandlord.className = activeTabClass;
+            wrapCccd.classList.remove('hidden');
+            wrapDiaChi.classList.remove('hidden');
+            inputCccd.required = true;
+            inputDiaChi.required = true;
+        } else {
+            tabTenant.className = activeTabClass;
+            tabLandlord.className = inactiveTabClass;
+            wrapCccd.classList.add('hidden');
+            wrapDiaChi.classList.add('hidden');
+            inputCccd.required = false;
+            inputDiaChi.required = false;
+        }
     }
 
-    // Logic Đăng ký
+    function toggleMatKhau(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const icon = btn.querySelector('span');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.innerText = 'visibility_off';
+        } else {
+            input.type = 'password';
+            icon.innerText = 'visibility';
+        }
+    }
+
+    function hienThiThongBao(noiDung, loai) {
+        const ketQuaEl = document.getElementById('ket-qua');
+        ketQuaEl.className = 'mt-4 p-3 rounded-lg text-sm text-center';
+        if (loai === 'success') {
+            ketQuaEl.classList.add('bg-green-100', 'text-green-700');
+        } else if (loai === 'error') {
+            ketQuaEl.classList.add('bg-red-100', 'text-red-700');
+        } else {
+            ketQuaEl.classList.add('bg-slate-100', 'text-slate-700');
+        }
+        ketQuaEl.innerText = noiDung;
+    }
+
     async function xuLyDangKy(event) {
         event.preventDefault();
+
+        const vaiTro = document.getElementById('vai-tro').value;
+        const matKhau = document.getElementById('reg-mat-khau').value;
+        const xacNhanMatKhau = document.getElementById('reg-xac-nhan-mat-khau').value;
+
+        if (matKhau !== xacNhanMatKhau) {
+            hienThiThongBao('Lỗi: Mật khẩu xác nhận không khớp!', 'error');
+            return;
+        }
+
+        if (!document.getElementById('reg-dong-y').checked) {
+            hienThiThongBao('Lỗi: Vui lòng đồng ý với Điều khoản dịch vụ và Chính sách bảo mật!', 'error');
+            return;
+        }
+
         const duLieu = {
-            ten_dang_nhap: document.getElementById('reg-ten').value,
-            mat_khau: document.getElementById('reg-mat-khau').value,
-            ho_ten: document.getElementById('reg-ho-ten').value,
-            email: document.getElementById('reg-email').value,
-            so_dien_thoai: document.getElementById('reg-sdt').value,
-            vai_tro: document.getElementById('vai-tro').value
+            ten_dang_nhap: document.getElementById('reg-ten').value.trim(),
+            mat_khau: matKhau,
+            xac_nhan_mat_khau: xacNhanMatKhau,
+            ho_ten: document.getElementById('reg-ho-ten').value.trim(),
+            email: document.getElementById('reg-email').value.trim(),
+            so_dien_thoai: document.getElementById('reg-sdt').value.trim(),
+            vai_tro: vaiTro,
         };
 
-        const ketQuaEl = document.getElementById('ket-qua');
-        ketQuaEl.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
-        ketQuaEl.innerText = "Đang xử lý...";
-        ketQuaEl.classList.add('bg-slate-100', 'text-slate-700');
+        if (vaiTro === 'LANDLORD') {
+            duLieu.so_cccd = document.getElementById('reg-cccd').value.trim();
+            duLieu.dia_chi_nha_tro = document.getElementById('reg-dia-chi-nha-tro').value.trim();
+        }
+
+        hienThiThongBao('Đang xử lý...', 'info');
 
         try {
             const response = await fetch('/xac-thuc/dang-ky', {
@@ -113,24 +284,24 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(duLieu)
             });
-            const data = await response.json();
+            const rawText = await response.text();
+            let data = {};
+            try {
+                data = rawText ? JSON.parse(rawText) : {};
+            } catch (_) {
+                data = { detail: rawText || `Lỗi máy chủ (HTTP ${response.status})` };
+            }
 
             if (response.ok) {
-                ketQuaEl.classList.replace('bg-slate-100', 'bg-green-100');
-                ketQuaEl.classList.replace('text-slate-700', 'text-green-700');
-                ketQuaEl.innerText = "Đăng ký thành công! Đang chuyển sang trang đăng nhập...";
+                hienThiThongBao('Đăng ký thành công! Đang chuyển sang trang đăng nhập...', 'success');
                 setTimeout(() => window.location.href = '/dang-nhap', 1500);
             } else {
                 let loi = data.detail;
                 if (Array.isArray(loi)) loi = loi[0].msg;
-                ketQuaEl.classList.replace('bg-slate-100', 'bg-red-100');
-                ketQuaEl.classList.replace('text-slate-700', 'text-red-700');
-                ketQuaEl.innerText = 'Lỗi: ' + loi;
+                hienThiThongBao('Lỗi: ' + loi, 'error');
             }
         } catch (error) {
-            ketQuaEl.classList.replace('bg-slate-100', 'bg-red-100');
-            ketQuaEl.classList.replace('text-slate-700', 'text-red-700');
-            ketQuaEl.innerText = "Lỗi kết nối Server!";
+            hienThiThongBao('Lỗi kết nối Server!', 'error');
         }
     }
 </script>

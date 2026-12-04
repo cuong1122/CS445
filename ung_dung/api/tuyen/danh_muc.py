@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,7 @@ from ung_dung.thao_tac.danh_muc import (
     tao_danh_muc,
     cap_nhat_danh_muc,
     doi_trang_thai_danh_muc,
+    la_khu_vuc_da_nang,
 )
 
 router = APIRouter(prefix="/danh-muc", tags=["Danh mục"])
@@ -35,7 +36,10 @@ async def admin_tao_danh_muc(
     phien: AsyncSession = Depends(lay_phien_csdl),
     nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.ADMIN])),
 ):
-    return await tao_danh_muc(phien, du_lieu)
+    try:
+        return await tao_danh_muc(phien, du_lieu)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.put("/{ma_danh_muc}", response_model=DanhMucPhanHoi)
@@ -45,7 +49,10 @@ async def admin_cap_nhat_danh_muc(
     phien: AsyncSession = Depends(lay_phien_csdl),
     nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.ADMIN])),
 ):
-    dm = await cap_nhat_danh_muc(phien, ma_danh_muc, du_lieu)
+    try:
+        dm = await cap_nhat_danh_muc(phien, ma_danh_muc, du_lieu)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if not dm:
         raise HTTPException(status_code=404, detail="Không tìm thấy danh mục")
     return dm
@@ -76,13 +83,13 @@ async def lay_danh_sach_loai_phong(phien: AsyncSession = Depends(lay_phien_csdl)
 
 @router.get("/khu-vuc")
 async def lay_danh_sach_khu_vuc(phien: AsyncSession = Depends(lay_phien_csdl)):
-    """Lấy danh sách khu vực (AREA)"""
+    """Lấy danh sách khu vực (AREA) tại Đà Nẵng"""
     ket_qua = await phien.execute(
-        select(DanhMuc).where(
-            DanhMuc.loai == LoaiDanhMuc.AREA, DanhMuc.dang_su_dung == True
-        )
+        select(DanhMuc)
+        .where(DanhMuc.loai == LoaiDanhMuc.AREA, DanhMuc.dang_su_dung == True)
+        .order_by(DanhMuc.ma_danh_muc)
     )
-    return ket_qua.scalars().all()
+    return [dm for dm in ket_qua.scalars().all() if la_khu_vuc_da_nang(dm.ten)]
 
 
 @router.get("/tien-ich")

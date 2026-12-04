@@ -1,15 +1,22 @@
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiTinDang
-from ung_dung.co_so_du_lieu.mo_hinh import Phong
-from ung_dung.co_so_du_lieu.luoc_do import TaoPhongYeuCau
-from sqlalchemy.orm import selectinload
-from ung_dung.co_so_du_lieu.mo_hinh import AnhPhong
-from sqlalchemy import select, or_
-from sqlalchemy.orm import selectinload
 from decimal import Decimal
-from ung_dung.co_so_du_lieu.mo_hinh import Phong, TrangThaiTinDang
+from sqlalchemy import distinct, func, or_, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from ung_dung.co_so_du_lieu.luoc_do import TaoPhongYeuCau
+from ung_dung.co_so_du_lieu.mo_hinh import AnhPhong, Phong, TrangThaiTinDang
+
+
+def chon_anh_chinh(phong: Phong) -> str | None:
+    """Chọn ảnh đại diện nhất quán: ưu tiên la_anh_chinh rồi đến thu_tu."""
+    if not phong.danh_sach_anh:
+        return None
+    anh_sap_xep = sorted(
+        phong.danh_sach_anh,
+        key=lambda a: (not a.la_anh_chinh, a.thu_tu, a.ma_anh),
+    )
+    return anh_sap_xep[0].duong_dan_anh
 
 
 async def tao_phong_moi(
@@ -41,28 +48,22 @@ async def lay_danh_sach_phong_cua_toi(
     )
     danh_sach_phong = list(ket_qua.scalars().all())
 
-    # Gán ảnh chính (ảnh đầu tiên) vào object để Pydantic trả về
     for p in danh_sach_phong:
-        if p.danh_sach_anh:
-            p.anh_chinh = p.danh_sach_anh[0].duong_dan_anh
+        p.anh_chinh = chon_anh_chinh(p)
 
     return danh_sach_phong
 
 
 async def lay_danh_sach_phong_da_duyet(phien: AsyncSession) -> list[Phong]:
-    from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiTinDang
-
     ket_qua = await phien.execute(
         select(Phong)
-        .options(selectinload(Phong.danh_sach_anh))  # Tự động lấy kèm ảnh
+        .options(selectinload(Phong.danh_sach_anh))
         .where(Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED)
     )
     danh_sach_phong = list(ket_qua.scalars().all())
 
-    # Gán ảnh chính vào object để Pydantic đọc được
     for p in danh_sach_phong:
-        if p.danh_sach_anh:
-            p.anh_chinh = p.danh_sach_anh[0].duong_dan_anh
+        p.anh_chinh = chon_anh_chinh(p)
 
     return danh_sach_phong
 
@@ -70,9 +71,16 @@ async def lay_danh_sach_phong_da_duyet(phien: AsyncSession) -> list[Phong]:
 async def lay_danh_sach_phong_cho_duyet(phien: AsyncSession) -> list[Phong]:
     """Lấy danh sách các phòng đang chờ duyệt (PENDING)."""
     ket_qua = await phien.execute(
-        select(Phong).where(Phong.trang_thai_tin_dang == TrangThaiTinDang.PENDING)
+        select(Phong)
+        .options(selectinload(Phong.danh_sach_anh))
+        .where(Phong.trang_thai_tin_dang == TrangThaiTinDang.PENDING)
     )
-    return list(ket_qua.scalars().all())
+    danh_sach_phong = list(ket_qua.scalars().all())
+
+    for phong in danh_sach_phong:
+        phong.anh_chinh = chon_anh_chinh(phong)
+
+    return danh_sach_phong
 
 
 async def cap_nhat_trang_thai_phong(
@@ -98,6 +106,18 @@ async def tim_kiem_phong(
     dien_tich_max: float | None = None,
     tien_ich_ids: list[int] | None = None,
 ) -> list[Phong]:
+    if (gia_min is not None and gia_min < 0) or (gia_max is not None and gia_max < 0):
+        raise ValueError("Giá lọc không được là số âm")
+    if (
+        (dien_tich_min is not None and dien_tich_min < 0)
+        or (dien_tich_max is not None and dien_tich_max < 0)
+    ):
+        raise ValueError("Diện tích lọc không được là số âm")
+    if gia_min is not None and gia_max is not None and gia_min > gia_max:
+        raise ValueError("Giá tối thiểu không được lớn hơn giá tối đa")
+    if dien_tich_min is not None and dien_tich_max is not None and dien_tich_min > dien_tich_max:
+        raise ValueError("Diện tích tối thiểu không được lớn hơn diện tích tối đa")
+
     from ung_dung.co_so_du_lieu.mo_hinh import TienIchPhong
 
     lenh_truy_van = (
@@ -107,11 +127,19 @@ async def tim_kiem_phong(
     )
 
     if tu_khoa:
-        lenh_truy_van = lenh_truy_van.where(
-            or_(
-                Phong.tieu_de.ilike(f"%{tu_khoa}%"), Phong.dia_chi.ilike(f"%{tu_khoa}%")
-            )
+        tu_khoa_sach = (
+            tu_khoa.strip()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
         )
+        if tu_khoa_sach:
+            lenh_truy_van = lenh_truy_van.where(
+                or_(
+                    Phong.tieu_de.ilike(f"%{tu_khoa_sach}%", escape="\\"),
+                    Phong.dia_chi.ilike(f"%{tu_khoa_sach}%", escape="\\"),
+                )
+            )
     if ma_khu_vuc:
         lenh_truy_van = lenh_truy_van.where(Phong.ma_khu_vuc == ma_khu_vuc)
     if gia_min is not None:
@@ -119,26 +147,25 @@ async def tim_kiem_phong(
     if gia_max is not None:
         lenh_truy_van = lenh_truy_van.where(Phong.gia_thue <= gia_max)
 
-    # Lọc theo diện tích
     if dien_tich_min is not None:
         lenh_truy_van = lenh_truy_van.where(Phong.dien_tich_m2 >= dien_tich_min)
     if dien_tich_max is not None:
         lenh_truy_van = lenh_truy_van.where(Phong.dien_tich_m2 <= dien_tich_max)
 
-    # Lọc theo tiện ích (Phòng phải có chứa các tiện ích được chọn)
     if tien_ich_ids:
+        ds_ids = list(dict.fromkeys(tien_ich_ids))
         lenh_truy_van = (
             lenh_truy_van.join(TienIchPhong, Phong.ma_phong == TienIchPhong.ma_phong)
-            .where(TienIchPhong.ma_tien_ich.in_(tien_ich_ids))
-            .distinct()
+            .where(TienIchPhong.ma_tien_ich.in_(ds_ids))
+            .group_by(Phong.ma_phong)
+            .having(func.count(distinct(TienIchPhong.ma_tien_ich)) == len(ds_ids))
         )
 
     ket_qua = await phien.execute(lenh_truy_van)
     danh_sach_phong = list(ket_qua.scalars().all())
 
     for p in danh_sach_phong:
-        if p.danh_sach_anh:
-            p.anh_chinh = p.danh_sach_anh[0].duong_dan_anh
+        p.anh_chinh = chon_anh_chinh(p)
 
     return danh_sach_phong
 

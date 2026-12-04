@@ -63,6 +63,7 @@ class NguoiDung(CoSoMoHinh):
         String(255), nullable=True
     )
     cccd_ma_hoa: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    dia_chi_nha_tro: Mapped[str | None] = mapped_column(String(255), nullable=True)
     vai_tro: Mapped[VaiTro] = mapped_column(
         SQLEnum(VaiTro, name="vai_tro_enum"), nullable=False
     )
@@ -175,6 +176,7 @@ class TrangThaiDatLich(str, enum.Enum):
     PENDING = "PENDING"
     CONFIRMED = "CONFIRMED"
     REJECTED = "REJECTED"
+    CANCELLED = "CANCELLED"
 
 
 class DatLich(CoSoMoHinh):
@@ -203,6 +205,11 @@ class DatLich(CoSoMoHinh):
     phan_hoi_chu_tro: Mapped[str | None] = mapped_column(Text, nullable=True)
     ngay_tao: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_dat_lich_nguoi_thue", "ma_nguoi_thue"),
+        Index("idx_dat_lich_phong_ngay_hen", "ma_phong", "ngay_hen"),
     )
 
 
@@ -258,6 +265,11 @@ class HopDong(CoSoMoHinh):
     )
     ngay_tao: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_hop_dong_nguoi_thue", "ma_nguoi_thue"),
+        Index("idx_hop_dong_phong_trang_thai", "ma_phong", "trang_thai"),
     )
 
 

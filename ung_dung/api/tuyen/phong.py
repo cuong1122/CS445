@@ -1,31 +1,67 @@
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from ung_dung.co_so_du_lieu.luoc_do import CapNhatPhongYeuCau
-from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiTinDang
-from ung_dung.thao_tac.phong import (
-    lay_danh_sach_phong_cho_duyet,
-    cap_nhat_trang_thai_phong,
-)
-from typing import Optional
-import os
-import shutil
+from decimal import Decimal
+from pathlib import Path
+from typing import Annotated, Optional
 import uuid
-from fastapi import UploadFile, File
-from fastapi import HTTPException
+
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, UploadFile, status
+from pydantic import Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
 from ung_dung.api.phu_thuoc import lay_nguoi_dung_hien_tai, yeu_cau_vai_tro
 from ung_dung.co_so_du_lieu.ket_noi import lay_phien_csdl
-from ung_dung.co_so_du_lieu.luoc_do import TaoPhongYeuCau, PhongPhanHoi
-from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro
-from ung_dung.thao_tac.phong import (
-    tao_phong_moi,
-    lay_danh_sach_phong_cua_toi,
-    lay_danh_sach_phong_da_duyet,
+from ung_dung.co_so_du_lieu.luoc_do import (
+    CapNhatPhongYeuCau,
+    PhongPhanHoi,
+    TaoPhongYeuCau,
 )
-from typing import Optional
-from decimal import Decimal
-from fastapi import Query
+from ung_dung.co_so_du_lieu.mo_hinh import (
+    AnhPhong,
+    NguoiDung,
+    Phong,
+    TrangThaiTinDang,
+    VaiTro,
+)
+from ung_dung.loi.bao_mat import giai_ma_token
+from ung_dung.thao_tac.nguoi_dung import lay_nguoi_dung_theo_ma
+from ung_dung.thao_tac.phong import (
+    cap_nhat_trang_thai_phong,
+    lay_danh_sach_phong_cho_duyet,
+    lay_danh_sach_phong_cua_toi,
+    tao_phong_moi,
+    tim_kiem_phong,
+)
 
 router = APIRouter(prefix="/phong", tags=["Quản lý Phòng"])
+
+THU_MUC_ANH = Path(__file__).resolve().parents[3] / "tai_nguyen" / "hinh_anh" / "phong"
+URL_GOC_ANH = "/tai-nguyen/hinh_anh/phong"
+DINH_DANG_ANH_CHO_PHEP = {
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/pjpeg": "jpg",
+    "image/png": "png",
+    "image/x-png": "png",
+    "image/webp": "webp",
+}
+KICH_THUOC_ANH_TOI_DA = 5 * 1024 * 1024  # 5 MB
+SO_ANH_TOI_DA = 10
+
+
+def _nhan_dien_dinh_dang_anh(noi_dung: bytes, content_type: str | None) -> str | None:
+    """Xác định định dạng JPG/PNG/WebP dựa trên magic bytes và MIME type."""
+    mime = (content_type or "").split(";")[0].strip().lower()
+    if mime and mime != "application/octet-stream" and mime not in DINH_DANG_ANH_CHO_PHEP:
+        return None
+
+    if noi_dung.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if noi_dung.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if len(noi_dung) >= 12 and noi_dung[:4] == b"RIFF" and noi_dung[8:12] == b"WEBP":
+        return "webp"
+    return None
 
 
 @router.post("/{ma_phong}/upload-anh")
@@ -36,12 +72,10 @@ async def upload_anh_phong(
     nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.LANDLORD])),
 ):
     """API cho phép chủ trọ upload nhiều ảnh cho 1 phòng."""
-    from ung_dung.co_so_du_lieu.mo_hinh import AnhPhong, Phong
-    from sqlalchemy import select
-
-    # 1. Kiểm tra phòng có tồn tại và thuộc chủ trọ này không
     ket_qua = await phien.execute(
-        select(Phong).where(
+        select(Phong)
+        .options(selectinload(Phong.danh_sach_anh))
+        .where(
             Phong.ma_phong == ma_phong, Phong.ma_chu_tro == nguoi_dung.ma_nguoi_dung
         )
     )
@@ -51,33 +85,71 @@ async def upload_anh_phong(
             status_code=403, detail="Bạn không có quyền thêm ảnh cho phòng này."
         )
 
-    # 2. Tạo thư mục nếu chưa có
-    thu_muc_luu = "tai_nguyen/hinh_anh/phong"
-    os.makedirs(thu_muc_luu, exist_ok=True)
-
-    danh_sach_da_luu = []
-
-    # 3. Duyệt từng file và lưu
-    for file in files:
-        # Tạo tên file ngẫu nhiên để không bị trùng (VD: 123e4567-e89b-12d3-a456-426614174000.jpg)
-        ext = file.filename.split(".")[-1]
-        ten_file_moi = f"{uuid.uuid4()}.{ext}"
-        duong_dan_luu = os.path.join(thu_muc_luu, ten_file_moi)
-
-        # Lưu file vật lý
-        with open(duong_dan_luu, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-
-        # Lưu đường dẫn vào Database
-        anh_moi = AnhPhong(
-            ma_phong=ma_phong,
-            duong_dan_anh=f"/tai-nguyen/hinh_anh/phong/{ten_file_moi}",
-            la_anh_chinh=(len(danh_sach_da_luu) == 0),  # Ảnh đầu tiên làm ảnh chính
+    if not files:
+        raise HTTPException(
+            status_code=422, detail="Vui lòng chọn ít nhất 1 ảnh để tải lên."
         )
-        phien.add(anh_moi)
-        danh_sach_da_luu.append(anh_moi.duong_dan_anh)
 
-    await phien.commit()
+    anh_hien_co = len(phong.danh_sach_anh)
+    if anh_hien_co + len(files) > SO_ANH_TOI_DA:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Mỗi phòng chỉ được tối đa {SO_ANH_TOI_DA} ảnh (hiện đã có {anh_hien_co} ảnh).",
+        )
+
+    # Validate toàn bộ file trước khi ghi đĩa
+    du_lieu_files = []
+    for file in files:
+        noi_dung = await file.read()
+        if len(noi_dung) == 0 or len(noi_dung) > KICH_THUOC_ANH_TOI_DA:
+            raise HTTPException(
+                status_code=413,
+                detail="Dung lượng mỗi ảnh phải lớn hơn 0 và không vượt quá 5 MB.",
+            )
+        ext = _nhan_dien_dinh_dang_anh(noi_dung, file.content_type)
+        if not ext:
+            raise HTTPException(
+                status_code=422,
+                detail="Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WebP.",
+            )
+        du_lieu_files.append((ext, noi_dung))
+
+    try:
+        THU_MUC_ANH.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Không thể tạo thư mục lưu ảnh: {exc}"
+        )
+
+    da_co_anh_chinh = any(a.la_anh_chinh for a in phong.danh_sach_anh)
+    thu_tu_bat_dau = max((a.thu_tu for a in phong.danh_sach_anh), default=-1) + 1
+    danh_sach_da_luu = []
+    files_da_ghi: list[Path] = []
+
+    try:
+        for idx, (ext, noi_dung) in enumerate(du_lieu_files):
+            ten_file_moi = f"{uuid.uuid4()}.{ext}"
+            duong_dan_luu = THU_MUC_ANH / ten_file_moi
+            duong_dan_luu.write_bytes(noi_dung)
+            files_da_ghi.append(duong_dan_luu)
+
+            la_chinh = (not da_co_anh_chinh) and (idx == 0)
+            anh_moi = AnhPhong(
+                ma_phong=ma_phong,
+                duong_dan_anh=f"{URL_GOC_ANH}/{ten_file_moi}",
+                la_anh_chinh=la_chinh,
+                thu_tu=thu_tu_bat_dau + idx,
+            )
+            phien.add(anh_moi)
+            danh_sach_da_luu.append(anh_moi.duong_dan_anh)
+
+        await phien.commit()
+    except Exception:
+        await phien.rollback()
+        for duong_dan_luu in files_da_ghi:
+            duong_dan_luu.unlink(missing_ok=True)
+        raise
+
     return {
         "thong_bao": f"Đã upload thành công {len(danh_sach_da_luu)} ảnh",
         "danh_sach_anh": danh_sach_da_luu,
@@ -138,15 +210,27 @@ async def danh_sach_phong_cua_toi(
 @router.get("/", response_model=list[PhongPhanHoi])
 async def danh_sach_phong_cong_khai(
     tu_khoa: Optional[str] = None,
-    ma_khu_vuc: Optional[int] = None,
-    gia_min: Optional[Decimal] = None,
-    gia_max: Optional[Decimal] = None,
-    dien_tich_min: Optional[float] = None,
-    dien_tich_max: Optional[float] = None,
-    tien_ich_ids: Optional[list[int]] = Query(None),  # Nhận mảng ID
+    ma_khu_vuc: Optional[int] = Query(None, ge=1),
+    gia_min: Optional[Decimal] = Query(None, le=999_999_999_999),
+    gia_max: Optional[Decimal] = Query(None, le=999_999_999_999),
+    dien_tich_min: Optional[float] = Query(None, le=9999.99, allow_inf_nan=False),
+    dien_tich_max: Optional[float] = Query(None, le=9999.99, allow_inf_nan=False),
+    tien_ich_ids: Optional[list[Annotated[int, Field(ge=1)]]] = Query(None),
     phien: AsyncSession = Depends(lay_phien_csdl),
 ):
-    from ung_dung.thao_tac.phong import tim_kiem_phong
+    if gia_min is not None and gia_max is not None and gia_min > gia_max:
+        raise HTTPException(
+            status_code=422, detail="Giá tối thiểu không được lớn hơn giá tối đa"
+        )
+    if (
+        dien_tich_min is not None
+        and dien_tich_max is not None
+        and dien_tich_min > dien_tich_max
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Diện tích tối thiểu không được lớn hơn diện tích tối đa",
+        )
 
     return await tim_kiem_phong(
         phien,
@@ -164,26 +248,29 @@ async def danh_sach_phong_cong_khai(
 async def lay_chi_tiet_phong(
     ma_phong: int,
     phien: AsyncSession = Depends(lay_phien_csdl),
+    authorization: Optional[str] = Header(default=None),
 ):
-    from sqlalchemy import select
-    from sqlalchemy.orm import selectinload
-    from ung_dung.co_so_du_lieu.mo_hinh import (
-        NguoiDung,
-        Phong,
-        TrangThaiTinDang,
-    )
-
     ket_qua = await phien.execute(
         select(Phong)
         .options(selectinload(Phong.danh_sach_anh))
-        .where(
-            Phong.ma_phong == ma_phong,
-            Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
-        )
+        .where(Phong.ma_phong == ma_phong)
     )
     phong = ket_qua.scalar_one_or_none()
     if not phong:
         raise HTTPException(status_code=404, detail="Không tìm thấy phòng")
+
+    if phong.trang_thai_tin_dang != TrangThaiTinDang.APPROVED:
+        duoc_xem_truoc = False
+        if authorization and authorization.startswith("Bearer "):
+            payload = giai_ma_token(authorization.removeprefix("Bearer ").strip())
+            if payload and payload.get("sub"):
+                nd = await lay_nguoi_dung_theo_ma(phien, int(payload["sub"]))
+                if nd and (
+                    nd.vai_tro == VaiTro.ADMIN or phong.ma_chu_tro == nd.ma_nguoi_dung
+                ):
+                    duoc_xem_truoc = True
+        if not duoc_xem_truoc:
+            raise HTTPException(status_code=404, detail="Không tìm thấy phòng")
 
     ket_qua_chu_tro = await phien.execute(
         select(NguoiDung).where(NguoiDung.ma_nguoi_dung == phong.ma_chu_tro)
@@ -196,7 +283,7 @@ async def lay_chi_tiet_phong(
         anh.duong_dan_anh
         for anh in sorted(
             phong.danh_sach_anh,
-            key=lambda item: (not item.la_anh_chinh, item.thu_tu),
+            key=lambda item: (not item.la_anh_chinh, item.thu_tu, item.ma_anh),
         )
     ]
 
@@ -210,6 +297,7 @@ async def lay_chi_tiet_phong(
         "tien_coc": phong.tien_coc,
         "so_nguoi_toi_da": phong.so_nguoi_toi_da,
         "trang_thai_phong": phong.trang_thai_phong,
+        "trang_thai_tin_dang": phong.trang_thai_tin_dang,
         "danh_sach_anh": danh_sach_anh,
         "chu_tro": {
             "ho_ten": chu_tro.ho_ten,
