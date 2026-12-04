@@ -1,32 +1,28 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
-from ung_dung.co_so_du_lieu.luoc_do import DoiMatKhauYeuCau
-from ung_dung.loi.bao_mat import bam_mat_khau, kiem_tra_mat_khau
 from ung_dung.api.phu_thuoc import lay_nguoi_dung_hien_tai
 from ung_dung.co_so_du_lieu.ket_noi import lay_phien_csdl
 from ung_dung.co_so_du_lieu.luoc_do import (
+    CapNhatNguoiDungYeuCau,
     DangKyYeuCau,
+    DoiMatKhauYeuCau,
     NguoiDungPhanHoi,
     TokenPhanHoi,
 )
-from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiNguoiDung
-from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro
-from ung_dung.loi.bao_mat import kiem_tra_mat_khau, tao_token_truy_cap
+from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, TrangThaiNguoiDung, VaiTro
+from ung_dung.loi.anh import nhan_dien_dinh_dang_anh
+from ung_dung.loi.bao_mat import bam_mat_khau, kiem_tra_mat_khau, tao_token_truy_cap
+from ung_dung.loi.cloudinary import tai_anh_len_cloudinary, xoa_anh_cloudinary
 from ung_dung.thao_tac.nguoi_dung import (
+    cap_nhat_thong_tin,
     kiem_tra_ton_tai,
     lay_nguoi_dung_theo_ten_dang_nhap,
     tao_nguoi_dung_moi,
 )
-import os
-import shutil
-import uuid
-from fastapi import UploadFile, File
-from ung_dung.co_so_du_lieu.luoc_do import CapNhatNguoiDungYeuCau, NguoiDungPhanHoi
-from ung_dung.thao_tac.nguoi_dung import cap_nhat_thong_tin
-from ung_dung.api.phu_thuoc import lay_nguoi_dung_hien_tai
 
 router = APIRouter(prefix="/xac-thuc", tags=["Xác thực"])
+KICH_THUOC_AVATAR_TOI_DA = 2 * 1024 * 1024
 
 
 @router.put("/doi-mat-khau")
@@ -121,19 +117,27 @@ async def upload_avatar(
     phien: AsyncSession = Depends(lay_phien_csdl),
     nguoi_dung: NguoiDung = Depends(lay_nguoi_dung_hien_tai),
 ):
-    # Lưu ảnh vào thư mục tai_nguyen/hinh_anh/avatar
-    thu_muc_luu = "tai_nguyen/hinh_anh/avatar"
-    os.makedirs(thu_muc_luu, exist_ok=True)
+    noi_dung = await file.read(KICH_THUOC_AVATAR_TOI_DA + 1)
+    if not noi_dung:
+        raise HTTPException(status_code=422, detail="Vui lòng chọn ảnh đại diện.")
+    if len(noi_dung) > KICH_THUOC_AVATAR_TOI_DA:
+        raise HTTPException(
+            status_code=413, detail="Ảnh đại diện không được vượt quá 2 MB."
+        )
+    if not nhan_dien_dinh_dang_anh(noi_dung, file.content_type):
+        raise HTTPException(
+            status_code=422, detail="Chỉ chấp nhận ảnh JPG, PNG hoặc WebP."
+        )
 
-    ext = file.filename.split(".")[-1]
-    ten_file_moi = f"{uuid.uuid4()}.{ext}"
-    duong_dan_luu = os.path.join(thu_muc_luu, ten_file_moi)
-
-    with open(duong_dan_luu, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    # Cập nhật đường dẫn vào DB
-    nguoi_dung.duong_dan_anh_dai_dien = f"/tai-nguyen/hinh_anh/avatar/{ten_file_moi}"
-    await phien.commit()
+    anh_cloudinary = await tai_anh_len_cloudinary(
+        noi_dung, thu_muc=f"tro_xanh/avatar/{nguoi_dung.ma_nguoi_dung}"
+    )
+    nguoi_dung.duong_dan_anh_dai_dien = anh_cloudinary.url
+    try:
+        await phien.commit()
+    except Exception:
+        await phien.rollback()
+        await xoa_anh_cloudinary([anh_cloudinary.public_id])
+        raise
     await phien.refresh(nguoi_dung)
     return nguoi_dung

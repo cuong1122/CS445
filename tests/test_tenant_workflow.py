@@ -2,11 +2,21 @@
 import asyncio
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import AsyncMock, patch
 
 from pydantic import ValidationError
-from ung_dung.api.tuyen.phong import _nhan_dien_dinh_dang_anh
+from starlette.datastructures import Headers, UploadFile
+from ung_dung.api.tuyen.phong import (
+    _anh_local_con_ton_tai,
+    upload_anh_phong,
+)
+from ung_dung.api.tuyen.xac_thuc import upload_avatar
+from ung_dung.co_so_du_lieu.ket_noi import _url_tuong_thich_asyncpg
 from ung_dung.co_so_du_lieu.luoc_do import (
     TaoChiPhiYeuCau,
     TaoDatLichYeuCau,
@@ -16,6 +26,8 @@ from ung_dung.co_so_du_lieu.luoc_do import (
     bay_gio_vn,
 )
 from ung_dung.co_so_du_lieu.mo_hinh import TrangThaiDatLich
+from ung_dung.loi.anh import nhan_dien_dinh_dang_anh
+from ung_dung.loi.cloudinary import AnhCloudinary, tai_anh_len_cloudinary
 from ung_dung.main import ung_dung
 from ung_dung.thao_tac.danh_muc import _chuan_hoa_ten_khu_vuc, la_khu_vuc_da_nang
 from ung_dung.thao_tac.dat_lich import (
@@ -23,6 +35,91 @@ from ung_dung.thao_tac.dat_lich import (
     tra_cuu_lich_hen_theo_thong_tin,
 )
 from ung_dung.thao_tac.phong import lay_danh_sach_phong_cho_duyet
+
+
+class TestDatabaseUrlCompatibility(unittest.TestCase):
+    def test_asyncpg_url_drops_channel_binding_and_keeps_ssl(self):
+        url = _url_tuong_thich_asyncpg(
+            "postgresql+asyncpg://user:pass@localhost/db"
+            "?ssl=require&channel_binding=require"
+        )
+
+        self.assertNotIn("channel_binding", url.query)
+        self.assertEqual(url.query["ssl"], "require")
+
+
+class TestCloudinaryAvatarUpload(unittest.TestCase):
+    def test_avatar_luu_url_cloudinary_vao_nguoi_dung(self):
+        class FakeSession:
+            async def commit(self):
+                pass
+
+            async def refresh(self, entity):
+                pass
+
+        async def tai_avatar():
+            user = SimpleNamespace(
+                ma_nguoi_dung=7, duong_dan_anh_dai_dien="/avatar-cu.jpg"
+            )
+            file_anh = UploadFile(
+                filename="avatar.jpg",
+                file=BytesIO(b"\xff\xd8\xffimage"),
+                headers=Headers({"content-type": "image/jpeg"}),
+            )
+            with patch(
+                "ung_dung.api.tuyen.xac_thuc.tai_anh_len_cloudinary",
+                new_callable=AsyncMock,
+                return_value=AnhCloudinary(
+                    url="https://res.cloudinary.com/demo/image/upload/avatar.jpg",
+                    public_id="tro_xanh/avatar/7/avatar",
+                ),
+            ) as tai_len:
+                await upload_avatar(file_anh, FakeSession(), user)
+            tai_len.assert_awaited_once()
+            return user.duong_dan_anh_dai_dien
+
+        url = asyncio.run(tai_avatar())
+        self.assertEqual(
+            url, "https://res.cloudinary.com/demo/image/upload/avatar.jpg"
+        )
+
+
+class TestCloudinaryStorage(unittest.TestCase):
+    def test_upload_uses_secure_url_and_cloudinary_url_configuration(self):
+        async def tai_anh():
+            with (
+                patch(
+                    "ung_dung.loi.cloudinary.cau_hinh",
+                    SimpleNamespace(
+                        cloudinary_url="cloudinary://test%2Bkey:test%40secret@demo"
+                    ),
+                ),
+                patch("ung_dung.loi.cloudinary.cloudinary.config") as cau_hinh_cloud,
+                patch(
+                    "ung_dung.loi.cloudinary.run_in_threadpool",
+                    new_callable=AsyncMock,
+                    return_value={
+                        "secure_url": "https://res.cloudinary.com/demo/image/upload/room.jpg",
+                        "public_id": "tro_xanh/phong/12/room",
+                    },
+                ) as upload,
+            ):
+                ket_qua = await tai_anh_len_cloudinary(b"image-bytes", "tro_xanh/phong/12")
+
+            cau_hinh_cloud.assert_called_once_with(
+                cloud_name="demo",
+                api_key="test+key",
+                api_secret="test@secret",
+                secure=True,
+            )
+            self.assertEqual(upload.await_args.kwargs["folder"], "tro_xanh/phong/12")
+            return ket_qua
+
+        ket_qua = asyncio.run(tai_anh())
+        self.assertEqual(
+            ket_qua.url, "https://res.cloudinary.com/demo/image/upload/room.jpg"
+        )
+        self.assertEqual(ket_qua.public_id, "tro_xanh/phong/12/room")
 
 
 class TestTenantWorkflowSchemas(unittest.TestCase):
@@ -171,26 +268,105 @@ class TestRoomImageUploadValidation(unittest.TestCase):
         png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
         webp_bytes = b"RIFF\x24\x00\x00\x00WEBPVP8 "
 
-        self.assertEqual(_nhan_dien_dinh_dang_anh(jpg_bytes, "image/jpeg"), "jpg")
-        self.assertEqual(_nhan_dien_dinh_dang_anh(jpg_bytes, "image/jpg"), "jpg")
-        self.assertEqual(_nhan_dien_dinh_dang_anh(jpg_bytes, "image/pjpeg"), "jpg")
+        self.assertEqual(nhan_dien_dinh_dang_anh(jpg_bytes, "image/jpeg"), "jpg")
+        self.assertEqual(nhan_dien_dinh_dang_anh(jpg_bytes, "image/jpg"), "jpg")
+        self.assertEqual(nhan_dien_dinh_dang_anh(jpg_bytes, "image/pjpeg"), "jpg")
         self.assertEqual(
-            _nhan_dien_dinh_dang_anh(jpg_bytes, "application/octet-stream"), "jpg"
+            nhan_dien_dinh_dang_anh(jpg_bytes, "application/octet-stream"), "jpg"
         )
-        self.assertEqual(_nhan_dien_dinh_dang_anh(jpg_bytes, ""), "jpg")
+        self.assertEqual(nhan_dien_dinh_dang_anh(jpg_bytes, ""), "jpg")
 
-        self.assertEqual(_nhan_dien_dinh_dang_anh(png_bytes, "image/png"), "png")
-        self.assertEqual(_nhan_dien_dinh_dang_anh(png_bytes, "image/x-png"), "png")
-        self.assertEqual(_nhan_dien_dinh_dang_anh(png_bytes, None), "png")
+        self.assertEqual(nhan_dien_dinh_dang_anh(png_bytes, "image/png"), "png")
+        self.assertEqual(nhan_dien_dinh_dang_anh(png_bytes, "image/x-png"), "png")
+        self.assertEqual(nhan_dien_dinh_dang_anh(png_bytes, None), "png")
 
-        self.assertEqual(_nhan_dien_dinh_dang_anh(webp_bytes, "image/webp"), "webp")
-        self.assertEqual(_nhan_dien_dinh_dang_anh(webp_bytes, ""), "webp")
+        self.assertEqual(nhan_dien_dinh_dang_anh(webp_bytes, "image/webp"), "webp")
+        self.assertEqual(nhan_dien_dinh_dang_anh(webp_bytes, ""), "webp")
+
+    def test_nhan_dien_anh_cu_bi_thieu_tren_may_chu(self):
+        with TemporaryDirectory() as thu_muc_tam:
+            with patch("ung_dung.api.tuyen.phong.THU_MUC_ANH", Path(thu_muc_tam)):
+                self.assertFalse(
+                    _anh_local_con_ton_tai(
+                        "/tai-nguyen/hinh_anh/phong/anh-khong-con.jpg"
+                    )
+                )
+                anh_ton_tai = Path(thu_muc_tam) / "anh-moi.jpg"
+                anh_ton_tai.write_bytes(b"image")
+                self.assertTrue(
+                    _anh_local_con_ton_tai(
+                        "/tai-nguyen/hinh_anh/phong/anh-moi.jpg"
+                    )
+                )
+
+    def test_tai_lai_anh_thay_the_anh_chinh_bi_thieu(self):
+        class FakeResult:
+            def __init__(self, value):
+                self.value = value
+
+            def scalar_one_or_none(self):
+                return self.value
+
+        class FakeSession:
+            def __init__(self, room):
+                self.room = room
+                self.added = []
+
+            async def execute(self, query):
+                return FakeResult(self.room)
+
+            def add(self, value):
+                self.added.append(value)
+
+            async def commit(self):
+                pass
+
+            async def rollback(self):
+                pass
+
+        async def tai_anh(thu_muc_tam):
+            anh_cu = SimpleNamespace(
+                la_anh_chinh=True,
+                thu_tu=0,
+                duong_dan_anh="/tai-nguyen/hinh_anh/phong/anh-cu.jpg",
+            )
+            phong = SimpleNamespace(ma_chu_tro=7, danh_sach_anh=[anh_cu])
+            phien = FakeSession(phong)
+            file_anh = UploadFile(
+                filename="anh-moi.jpg",
+                file=BytesIO(b"\xff\xd8\xffimage"),
+                headers=Headers({"content-type": "image/jpeg"}),
+            )
+            with (
+                patch("ung_dung.api.tuyen.phong.THU_MUC_ANH", Path(thu_muc_tam)),
+                patch(
+                    "ung_dung.api.tuyen.phong.tai_anh_len_cloudinary",
+                    new_callable=AsyncMock,
+                    return_value=AnhCloudinary(
+                        url="https://res.cloudinary.com/demo/image/upload/room.jpg",
+                        public_id="tro_xanh/phong/12/room",
+                    ),
+                ),
+            ):
+                await upload_anh_phong(
+                    12, [file_anh], phien, SimpleNamespace(ma_nguoi_dung=7)
+                )
+            return anh_cu, phong, phien.added[0]
+
+        with TemporaryDirectory() as thu_muc_tam:
+            anh_cu, phong, anh_moi = asyncio.run(tai_anh(thu_muc_tam))
+            self.assertNotIn(anh_cu, phong.danh_sach_anh)
+            self.assertTrue(anh_moi.la_anh_chinh)
+            self.assertEqual(
+                anh_moi.duong_dan_anh,
+                "https://res.cloudinary.com/demo/image/upload/room.jpg",
+            )
 
     def test_tu_choi_file_khong_hop_le(self):
-        self.assertIsNone(_nhan_dien_dinh_dang_anh(b"GIF89a", "image/gif"))
-        self.assertIsNone(_nhan_dien_dinh_dang_anh(b"<svg></svg>", "image/svg+xml"))
+        self.assertIsNone(nhan_dien_dinh_dang_anh(b"GIF89a", "image/gif"))
+        self.assertIsNone(nhan_dien_dinh_dang_anh(b"<svg></svg>", "image/svg+xml"))
         self.assertIsNone(
-            _nhan_dien_dinh_dang_anh(b"not an image", "image/jpeg")
+            nhan_dien_dinh_dang_anh(b"not an image", "image/jpeg")
         )
 
 

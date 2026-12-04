@@ -1,7 +1,7 @@
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Optional
-import uuid
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, UploadFile, status
 from pydantic import Field
@@ -23,7 +23,9 @@ from ung_dung.co_so_du_lieu.mo_hinh import (
     TrangThaiTinDang,
     VaiTro,
 )
+from ung_dung.loi.anh import nhan_dien_dinh_dang_anh
 from ung_dung.loi.bao_mat import giai_ma_token
+from ung_dung.loi.cloudinary import tai_anh_len_cloudinary, xoa_anh_cloudinary
 from ung_dung.thao_tac.nguoi_dung import lay_nguoi_dung_theo_ma
 from ung_dung.thao_tac.phong import (
     cap_nhat_trang_thai_phong,
@@ -37,31 +39,16 @@ router = APIRouter(prefix="/phong", tags=["Quản lý Phòng"])
 
 THU_MUC_ANH = Path(__file__).resolve().parents[3] / "tai_nguyen" / "hinh_anh" / "phong"
 URL_GOC_ANH = "/tai-nguyen/hinh_anh/phong"
-DINH_DANG_ANH_CHO_PHEP = {
-    "image/jpeg": "jpg",
-    "image/jpg": "jpg",
-    "image/pjpeg": "jpg",
-    "image/png": "png",
-    "image/x-png": "png",
-    "image/webp": "webp",
-}
 KICH_THUOC_ANH_TOI_DA = 5 * 1024 * 1024  # 5 MB
 SO_ANH_TOI_DA = 10
 
 
-def _nhan_dien_dinh_dang_anh(noi_dung: bytes, content_type: str | None) -> str | None:
-    """Xác định định dạng JPG/PNG/WebP dựa trên magic bytes và MIME type."""
-    mime = (content_type or "").split(";")[0].strip().lower()
-    if mime and mime != "application/octet-stream" and mime not in DINH_DANG_ANH_CHO_PHEP:
-        return None
-
-    if noi_dung.startswith(b"\xff\xd8\xff"):
-        return "jpg"
-    if noi_dung.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png"
-    if len(noi_dung) >= 12 and noi_dung[:4] == b"RIFF" and noi_dung[8:12] == b"WEBP":
-        return "webp"
-    return None
+def _anh_local_con_ton_tai(duong_dan_anh: str) -> bool:
+    duong_dan_url = urlsplit(duong_dan_anh).path
+    tien_to_anh_local = f"{URL_GOC_ANH}/"
+    if not duong_dan_url.startswith(tien_to_anh_local):
+        return True
+    return (THU_MUC_ANH / Path(duong_dan_url).name).is_file()
 
 
 @router.post("/{ma_phong}/upload-anh")
@@ -90,14 +77,19 @@ async def upload_anh_phong(
             status_code=422, detail="Vui lòng chọn ít nhất 1 ảnh để tải lên."
         )
 
-    anh_hien_co = len(phong.danh_sach_anh)
+    anh_cu_bi_thieu = [
+        anh
+        for anh in phong.danh_sach_anh
+        if not _anh_local_con_ton_tai(anh.duong_dan_anh)
+    ]
+    anh_hien_co = len(phong.danh_sach_anh) - len(anh_cu_bi_thieu)
     if anh_hien_co + len(files) > SO_ANH_TOI_DA:
         raise HTTPException(
             status_code=422,
             detail=f"Mỗi phòng chỉ được tối đa {SO_ANH_TOI_DA} ảnh (hiện đã có {anh_hien_co} ảnh).",
         )
 
-    # Validate toàn bộ file trước khi ghi đĩa
+    # Validate toàn bộ file trước khi tải lên Cloudinary.
     du_lieu_files = []
     for file in files:
         noi_dung = await file.read()
@@ -106,37 +98,41 @@ async def upload_anh_phong(
                 status_code=413,
                 detail="Dung lượng mỗi ảnh phải lớn hơn 0 và không vượt quá 5 MB.",
             )
-        ext = _nhan_dien_dinh_dang_anh(noi_dung, file.content_type)
-        if not ext:
+        if not nhan_dien_dinh_dang_anh(noi_dung, file.content_type):
             raise HTTPException(
                 status_code=422,
                 detail="Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WebP.",
             )
-        du_lieu_files.append((ext, noi_dung))
+        du_lieu_files.append(noi_dung)
 
-    try:
-        THU_MUC_ANH.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        raise HTTPException(
-            status_code=500, detail=f"Không thể tạo thư mục lưu ảnh: {exc}"
-        )
+    da_co_anh_chinh = any(
+        anh.la_anh_chinh and _anh_local_con_ton_tai(anh.duong_dan_anh)
+        for anh in phong.danh_sach_anh
+    )
 
-    da_co_anh_chinh = any(a.la_anh_chinh for a in phong.danh_sach_anh)
-    thu_tu_bat_dau = max((a.thu_tu for a in phong.danh_sach_anh), default=-1) + 1
     danh_sach_da_luu = []
-    files_da_ghi: list[Path] = []
+    anh_da_tai_len = []
 
     try:
-        for idx, (ext, noi_dung) in enumerate(du_lieu_files):
-            ten_file_moi = f"{uuid.uuid4()}.{ext}"
-            duong_dan_luu = THU_MUC_ANH / ten_file_moi
-            duong_dan_luu.write_bytes(noi_dung)
-            files_da_ghi.append(duong_dan_luu)
+        for noi_dung in du_lieu_files:
+            anh_da_tai_len.append(
+                await tai_anh_len_cloudinary(
+                    noi_dung, thu_muc=f"tro_xanh/phong/{ma_phong}"
+                )
+            )
 
+        for anh in anh_cu_bi_thieu:
+            phong.danh_sach_anh.remove(anh)
+        if not da_co_anh_chinh:
+            for anh in phong.danh_sach_anh:
+                anh.la_anh_chinh = False
+
+        thu_tu_bat_dau = max((a.thu_tu for a in phong.danh_sach_anh), default=-1) + 1
+        for idx, anh_cloudinary in enumerate(anh_da_tai_len):
             la_chinh = (not da_co_anh_chinh) and (idx == 0)
             anh_moi = AnhPhong(
                 ma_phong=ma_phong,
-                duong_dan_anh=f"{URL_GOC_ANH}/{ten_file_moi}",
+                duong_dan_anh=anh_cloudinary.url,
                 la_anh_chinh=la_chinh,
                 thu_tu=thu_tu_bat_dau + idx,
             )
@@ -146,8 +142,8 @@ async def upload_anh_phong(
         await phien.commit()
     except Exception:
         await phien.rollback()
-        for duong_dan_luu in files_da_ghi:
-            duong_dan_luu.unlink(missing_ok=True)
+        if anh_da_tai_len:
+            await xoa_anh_cloudinary([anh.public_id for anh in anh_da_tai_len])
         raise
 
     return {
