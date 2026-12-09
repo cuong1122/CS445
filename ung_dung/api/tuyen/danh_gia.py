@@ -12,6 +12,8 @@ from ung_dung.thao_tac.danh_gia import (
     lay_danh_gia_cua_nguoi_thue,
     lay_tat_ca_danh_gia,
     cap_nhat_trang_thai_danh_gia,
+    sua_danh_gia_cua_toi,
+    xoa_danh_gia_cua_toi,
 )
 
 router = APIRouter(prefix="/danh-gia", tags=["Đánh giá"])
@@ -47,6 +49,36 @@ async def get_danh_gia_cua_hop_dong(
     return await lay_danh_gia_cua_nguoi_thue(
         phien, ma_hop_dong, nguoi_dung.ma_nguoi_dung
     )
+
+
+@router.put("/{ma_danh_gia}", response_model=DanhGiaPhanHoi)
+async def sua_danh_gia(
+    ma_danh_gia: int,
+    so_sao: int,
+    nhan_xet: str | None = None,
+    phien: AsyncSession = Depends(lay_phien_csdl),
+    nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.TENANT])),
+):
+    dg = await sua_danh_gia_cua_toi(
+        phien, ma_danh_gia, nguoi_dung.ma_nguoi_dung, so_sao, nhan_xet
+    )
+    if not dg:
+        raise HTTPException(status_code=404, detail="Không tìm thấy đánh giá của bạn")
+    return dg
+
+
+@router.delete("/{ma_danh_gia}", response_model=DanhGiaPhanHoi)
+async def xoa_danh_gia(
+    ma_danh_gia: int,
+    phien: AsyncSession = Depends(lay_phien_csdl),
+    nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.TENANT])),
+):
+    dg = await xoa_danh_gia_cua_toi(
+        phien, ma_danh_gia, nguoi_dung.ma_nguoi_dung
+    )
+    if not dg:
+        raise HTTPException(status_code=404, detail="Không tìm thấy đánh giá của bạn")
+    return dg
 
 
 @router.get("/admin", response_model=list[dict])

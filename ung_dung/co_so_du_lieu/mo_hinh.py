@@ -9,6 +9,7 @@ from sqlalchemy import (
     Index,
     String,
     func,
+    UniqueConstraint,
 )
 from datetime import date, datetime  # Thêm 'date' vào đây
 from sqlalchemy import Numeric, SmallInteger, Text, ForeignKey
@@ -150,6 +151,10 @@ class Phong(CoSoMoHinh):
         TSVECTOR, server_default=FetchedValue(), nullable=True
     )
 
+    __table_args__ = (
+        UniqueConstraint("ma_chu_tro", "ten_phong", name="uq_phong_chu_tro_ten"),
+    )
+
 
 class LoaiDanhMuc(str, enum.Enum):
     ROOM_TYPE = "ROOM_TYPE"
@@ -197,6 +202,7 @@ class DatLich(CoSoMoHinh):
     sdt_lien_he: Mapped[str] = mapped_column(String(15), nullable=False)
     ngay_hen: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     ghi_chu: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ma_tra_cuu: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     trang_thai: Mapped[TrangThaiDatLich] = mapped_column(
         SQLEnum(TrangThaiDatLich, name="trang_thai_dat_lich_enum"),
@@ -211,6 +217,16 @@ class DatLich(CoSoMoHinh):
     __table_args__ = (
         Index("idx_dat_lich_nguoi_thue", "ma_nguoi_thue"),
         Index("idx_dat_lich_phong_ngay_hen", "ma_phong", "ngay_hen"),
+        Index(
+            "uq_dat_lich_khong_trung",
+            "ma_phong",
+            "ngay_hen",
+            "sdt_lien_he",
+            unique=True,
+            postgresql_where=(
+                trang_thai.in_([TrangThaiDatLich.PENDING, TrangThaiDatLich.CONFIRMED])
+            ),
+        ),
     )
 
 
@@ -274,6 +290,12 @@ class HopDong(CoSoMoHinh):
     )
 
 
+class TrangThaiThanhToan(str, enum.Enum):
+    UNPAID = "UNPAID"
+    PENDING_CONFIRMATION = "PENDING_CONFIRMATION"
+    PAID = "PAID"
+
+
 class ChiPhi(CoSoMoHinh):
     __tablename__ = "chi_phi"
 
@@ -299,8 +321,10 @@ class ChiPhi(CoSoMoHinh):
     ngay_thanh_toan: Mapped[datetime | None] = mapped_column(
         DateTime, nullable=True
     )  # Null = chưa thanh toán
-    trang_thai_thanh_toan: Mapped[str] = mapped_column(
-        String(24), nullable=False, default="UNPAID"
+    trang_thai_thanh_toan: Mapped[TrangThaiThanhToan] = mapped_column(
+        SQLEnum(TrangThaiThanhToan, name="trang_thai_thanh_toan_enum"),
+        nullable=False,
+        default=TrangThaiThanhToan.UNPAID,
     )
     ngay_tao: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
@@ -322,6 +346,7 @@ class AnhPhong(CoSoMoHinh):
         BigInteger, ForeignKey("phong.ma_phong", ondelete="CASCADE"), nullable=False
     )
     duong_dan_anh: Mapped[str] = mapped_column(String(255), nullable=False)
+    public_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     la_anh_chinh: Mapped[bool] = mapped_column(default=False)
     thu_tu: Mapped[int] = mapped_column(default=0)
 
@@ -357,6 +382,7 @@ class TrangThaiPhanHoiPhong(str, enum.Enum):
     NEW = "NEW"
     ACKNOWLEDGED = "ACKNOWLEDGED"
     RESOLVED = "RESOLVED"
+    REOPENED = "REOPENED"
 
 
 class PhanHoiPhong(CoSoMoHinh):

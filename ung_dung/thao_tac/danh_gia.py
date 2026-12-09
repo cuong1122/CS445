@@ -9,6 +9,7 @@ from ung_dung.co_so_du_lieu.mo_hinh import (
     Phong,
     TrangThaiHopDong,
     TrangThaiDanhGia,
+    TrangThaiTinDang,
 )
 from ung_dung.co_so_du_lieu.luoc_do import TaoDanhGiaYeuCau
 
@@ -29,6 +30,13 @@ async def tao_danh_gia(
         raise ValueError("Bạn không có quyền đánh giá hoặc hợp đồng chưa có hiệu lực!")
     if hop_dong.ngay_bat_dau > date.today():
         raise ValueError("Hợp đồng chưa tới ngày bắt đầu, chưa thể gửi đánh giá!")
+    da_ended = hop_dong.trang_thai == TrangThaiHopDong.ENDED
+    da_du_30_ngay = (
+        hop_dong.trang_thai == TrangThaiHopDong.ACTIVE
+        and (date.today() - hop_dong.ngay_bat_dau).days >= 30
+    )
+    if not da_ended and not da_du_30_ngay:
+        raise ValueError("Chỉ đánh giá sau hợp đồng kết thúc hoặc sau ít nhất 30 ngày")
 
     # 2. Kiểm tra xem hợp đồng này đã được đánh giá chưa (do cột unique=True)
     ket_qua_dg = await phien.execute(
@@ -53,14 +61,23 @@ async def lay_danh_sach_danh_gia_cua_phong(
         select(DanhGia, NguoiDung)
         .join(HopDong, DanhGia.ma_hop_dong == HopDong.ma_hop_dong)
         .join(NguoiDung, HopDong.ma_nguoi_thue == NguoiDung.ma_nguoi_dung)
+        .join(Phong, HopDong.ma_phong == Phong.ma_phong)
         .where(
-            HopDong.ma_phong == ma_phong, DanhGia.trang_thai == TrangThaiDanhGia.VISIBLE
+            HopDong.ma_phong == ma_phong,
+            DanhGia.trang_thai == TrangThaiDanhGia.VISIBLE,
+            Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
         )
         .order_by(DanhGia.ngay_tao.desc())
     )
 
     danh_sach = []
     for dg, nd in ket_qua.all():
+        phan_ten = nd.ho_ten.strip().split()
+        ten_rut_gon = (
+            f"{phan_ten[0]} {' '.join([p[0] + '.' for p in phan_ten[1:]])}".strip()
+            if phan_ten
+            else "Người dùng"
+        )
         danh_sach.append(
             {
                 "ma_danh_gia": dg.ma_danh_gia,
@@ -69,7 +86,7 @@ async def lay_danh_sach_danh_gia_cua_phong(
                 "nhan_xet": dg.nhan_xet,
                 "trang_thai": dg.trang_thai,
                 "ngay_tao": dg.ngay_tao,
-                "ten_nguoi_danh_gia": nd.ho_ten,
+                "ten_nguoi_danh_gia": ten_rut_gon,
                 "avatar_nguoi_danh_gia": nd.duong_dan_anh_dai_dien,
             }
         )
@@ -88,6 +105,46 @@ async def lay_danh_gia_cua_nguoi_thue(
         )
     )
     return ket_qua.scalar_one_or_none()
+
+
+async def sua_danh_gia_cua_toi(
+    phien: AsyncSession, ma_danh_gia: int, ma_nguoi_thue: int, so_sao: int, nhan_xet: str | None
+) -> DanhGia | None:
+    ket_qua = await phien.execute(
+        select(DanhGia)
+        .join(HopDong, DanhGia.ma_hop_dong == HopDong.ma_hop_dong)
+        .where(
+            DanhGia.ma_danh_gia == ma_danh_gia,
+            HopDong.ma_nguoi_thue == ma_nguoi_thue,
+            DanhGia.trang_thai != TrangThaiDanhGia.DELETED,
+        )
+    )
+    dg = ket_qua.scalar_one_or_none()
+    if dg:
+        dg.so_sao = so_sao
+        dg.nhan_xet = nhan_xet
+        await phien.commit()
+        await phien.refresh(dg)
+    return dg
+
+
+async def xoa_danh_gia_cua_toi(
+    phien: AsyncSession, ma_danh_gia: int, ma_nguoi_thue: int
+) -> DanhGia | None:
+    ket_qua = await phien.execute(
+        select(DanhGia)
+        .join(HopDong, DanhGia.ma_hop_dong == HopDong.ma_hop_dong)
+        .where(
+            DanhGia.ma_danh_gia == ma_danh_gia,
+            HopDong.ma_nguoi_thue == ma_nguoi_thue,
+        )
+    )
+    dg = ket_qua.scalar_one_or_none()
+    if dg:
+        dg.trang_thai = TrangThaiDanhGia.DELETED
+        await phien.commit()
+        await phien.refresh(dg)
+    return dg
 
 
 async def lay_tat_ca_danh_gia(phien: AsyncSession) -> list[dict]:
@@ -128,6 +185,13 @@ async def cap_nhat_trang_thai_danh_gia(
     )
     dg = ket_qua.scalar_one_or_none()
     if dg:
+        cho_phep = {
+            TrangThaiDanhGia.VISIBLE: {TrangThaiDanhGia.VISIBLE, TrangThaiDanhGia.HIDDEN, TrangThaiDanhGia.DELETED},
+            TrangThaiDanhGia.HIDDEN: {TrangThaiDanhGia.VISIBLE, TrangThaiDanhGia.HIDDEN, TrangThaiDanhGia.DELETED},
+            TrangThaiDanhGia.DELETED: set(),
+        }
+        if trang_thai not in cho_phep[dg.trang_thai]:
+            raise ValueError("Không thể chuyển trạng thái đánh giá đã xóa")
         dg.trang_thai = trang_thai
         await phien.commit()
         await phien.refresh(dg)

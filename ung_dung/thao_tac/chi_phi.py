@@ -5,9 +5,26 @@ from ung_dung.co_so_du_lieu.mo_hinh import (
     HopDong,
     Phong,
     TrangThaiHopDong,
+    TrangThaiThanhToan,
 )
 from ung_dung.co_so_du_lieu.luoc_do import TaoChiPhiYeuCau
-from datetime import datetime
+from datetime import date, datetime
+
+
+def kiem_tra_thang_tinh_phi(hop_dong: HopDong, thang: datetime | date) -> None:
+    if hasattr(thang, "replace") and thang.day != 1:
+        raise ValueError("Ngày tính phí phải là ngày mùng 1 của tháng!")
+    thang_moi = thang.replace(day=1)
+    thang_bat_dau = hop_dong.ngay_bat_dau.replace(day=1)
+    thang_ket_thuc = (
+        hop_dong.ngay_ket_thuc.replace(day=1)
+        if hop_dong.ngay_ket_thuc
+        else datetime.now().date().replace(day=1)
+    )
+    if thang_moi < thang_bat_dau or thang_moi > thang_ket_thuc:
+        raise ValueError("Tháng tính phí phải nằm trong thời hạn hợp đồng!")
+    if thang_moi > datetime.now().date().replace(day=1):
+        raise ValueError("Không thể tạo hóa đơn cho tháng chưa đến!")
 
 
 async def tao_chi_phi(
@@ -20,7 +37,9 @@ async def tao_chi_phi(
         .where(
             HopDong.ma_hop_dong == du_lieu.ma_hop_dong,
             Phong.ma_chu_tro == ma_chu_tro,
-            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+            HopDong.trang_thai.in_(
+                [TrangThaiHopDong.ACTIVE, TrangThaiHopDong.ENDED]
+            ),
         )
     )
     hop_dong = ket_qua_hd.scalar_one_or_none()
@@ -30,19 +49,7 @@ async def tao_chi_phi(
             "hoặc không đang hiệu lực!"
         )
 
-    thang_moi = du_lieu.thang_tinh_phi
-    thang_bat_dau = hop_dong.ngay_bat_dau.replace(day=1)
-    thang_ket_thuc = (
-        hop_dong.ngay_ket_thuc.replace(day=1)
-        if hop_dong.ngay_ket_thuc
-        else datetime.now().date().replace(day=1)
-    )
-    if thang_moi < thang_bat_dau or thang_moi > thang_ket_thuc:
-        raise ValueError("Tháng tính phí phải nằm trong thời hạn hợp đồng!")
-
-    thang_hien_tai = datetime.now().date().replace(day=1)
-    if thang_moi > thang_hien_tai:
-        raise ValueError("Không thể tạo hóa đơn cho tháng chưa đến!")
+    kiem_tra_thang_tinh_phi(hop_dong, du_lieu.thang_tinh_phi)
 
     # 1. Kiểm tra xem tháng này đã tạo hóa đơn chưa (tránh trùng lặp)
     ket_qua_cp = await phien.execute(
@@ -62,7 +69,7 @@ async def tao_chi_phi(
         tien_dien=du_lieu.tien_dien,
         tien_nuoc=du_lieu.tien_nuoc,
         phi_khac=du_lieu.phi_khac,
-        trang_thai_thanh_toan="UNPAID",
+        trang_thai_thanh_toan=TrangThaiThanhToan.UNPAID,
     )
     phien.add(chi_phi_moi)
     await phien.commit()
@@ -120,8 +127,24 @@ async def danh_dau_thanh_toan(
     )
     chi_phi = ket_qua.scalar_one_or_none()
     if chi_phi:
+        cho_phep = {
+            TrangThaiThanhToan.UNPAID: {
+                TrangThaiThanhToan.PENDING_CONFIRMATION,
+                TrangThaiThanhToan.PAID,
+            },
+            TrangThaiThanhToan.PENDING_CONFIRMATION: {
+                TrangThaiThanhToan.PAID,
+                TrangThaiThanhToan.UNPAID,
+            },
+            TrangThaiThanhToan.PAID: {TrangThaiThanhToan.UNPAID},
+        }
+        trang_thai_hien_tai = chi_phi.trang_thai_thanh_toan
+        if TrangThaiThanhToan.PAID not in cho_phep[trang_thai_hien_tai]:
+            raise ValueError(
+                f"Không thể chuyển hóa đơn từ {trang_thai_hien_tai.value} sang PAID"
+            )
         chi_phi.ngay_thanh_toan = datetime.now()
-        chi_phi.trang_thai_thanh_toan = "PAID"
+        chi_phi.trang_thai_thanh_toan = TrangThaiThanhToan.PAID
         await phien.commit()
         await phien.refresh(chi_phi)
     return chi_phi
@@ -140,8 +163,8 @@ async def nguoi_thue_xac_nhan_da_thanh_toan(
         )
     )
     chi_phi = ket_qua.scalar_one_or_none()
-    if chi_phi and chi_phi.trang_thai_thanh_toan == "UNPAID":
-        chi_phi.trang_thai_thanh_toan = "PENDING_CONFIRMATION"
+    if chi_phi and chi_phi.trang_thai_thanh_toan == TrangThaiThanhToan.UNPAID:
+        chi_phi.trang_thai_thanh_toan = TrangThaiThanhToan.PENDING_CONFIRMATION
         await phien.commit()
         await phien.refresh(chi_phi)
     return chi_phi
@@ -159,8 +182,21 @@ async def hoan_tac_thanh_toan(
     )
     chi_phi = ket_qua.scalar_one_or_none()
     if chi_phi:
+        cho_phep = {
+            TrangThaiThanhToan.UNPAID: set(),
+            TrangThaiThanhToan.PENDING_CONFIRMATION: {
+                TrangThaiThanhToan.PAID,
+                TrangThaiThanhToan.UNPAID,
+            },
+            TrangThaiThanhToan.PAID: {TrangThaiThanhToan.UNPAID},
+        }
+        trang_thai_hien_tai = chi_phi.trang_thai_thanh_toan
+        if TrangThaiThanhToan.UNPAID not in cho_phep[trang_thai_hien_tai]:
+            raise ValueError(
+                f"Không thể hoàn tác hóa đơn từ {trang_thai_hien_tai.value}"
+            )
         chi_phi.ngay_thanh_toan = None
-        chi_phi.trang_thai_thanh_toan = "UNPAID"
+        chi_phi.trang_thai_thanh_toan = TrangThaiThanhToan.UNPAID
         await phien.commit()
         await phien.refresh(chi_phi)
     return chi_phi

@@ -1,4 +1,6 @@
 from typing import Optional
+import hashlib
+import hmac
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,6 +8,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro
 from ung_dung.co_so_du_lieu.luoc_do import DangKyYeuCau
 from ung_dung.loi.bao_mat import bam_mat_khau
+from ung_dung.loi.cau_hinh import cau_hinh
+
+
+def luu_tru_cccd_bao_mat(so_cccd: str) -> str:
+    so_cccd = so_cccd.strip()
+    ma_bam = hmac.new(
+        cau_hinh.khoa_bi_mat.encode("utf-8"),
+        so_cccd.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"{ma_bam}:{so_cccd[-4:]}"
 
 
 async def lay_nguoi_dung_theo_ten_dang_nhap(
@@ -49,7 +62,11 @@ async def tao_nguoi_dung_moi(phien: AsyncSession, du_lieu: DangKyYeuCau) -> Nguo
         email=du_lieu.email,
         so_dien_thoai=du_lieu.so_dien_thoai,
         vai_tro=du_lieu.vai_tro,
-        cccd_ma_hoa=du_lieu.so_cccd.strip() if la_chu_tro and du_lieu.so_cccd else None,
+        cccd_ma_hoa=(
+            luu_tru_cccd_bao_mat(du_lieu.so_cccd)
+            if la_chu_tro and du_lieu.so_cccd
+            else None
+        ),
         dia_chi_nha_tro=(
             du_lieu.dia_chi_nha_tro.strip()
             if la_chu_tro and du_lieu.dia_chi_nha_tro

@@ -20,8 +20,13 @@ from ung_dung.co_so_du_lieu.mo_hinh import (
     HopDong,
     Phong,
     TrangThaiHopDong,
+    TrangThaiThanhToan,
 )
-from ung_dung.thao_tac.chi_phi import tao_chi_phi, lay_tat_ca_chi_phi_cua_chu_tro
+from ung_dung.thao_tac.chi_phi import (
+    tao_chi_phi,
+    lay_tat_ca_chi_phi_cua_chu_tro,
+    kiem_tra_thang_tinh_phi,
+)
 
 router = APIRouter(prefix="/chi-phi", tags=["Chi phí"])
 
@@ -89,7 +94,9 @@ async def upload_hoa_don_excel(
                 .where(
                     HopDong.ma_hop_dong == ma_hop_dong,
                     Phong.ma_chu_tro == nguoi_dung.ma_nguoi_dung,
-                    HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+                    HopDong.trang_thai.in_(
+                        [TrangThaiHopDong.ACTIVE, TrangThaiHopDong.ENDED]
+                    ),
                 )
             )
             hop_dong = check_hd.scalar_one_or_none()
@@ -99,22 +106,10 @@ async def upload_hoa_don_excel(
                 )
                 continue
 
-            thang_bat_dau = hop_dong.ngay_bat_dau.replace(day=1)
-            thang_ket_thuc = (
-                hop_dong.ngay_ket_thuc.replace(day=1)
-                if hop_dong.ngay_ket_thuc
-                else pd.Timestamp.now().date().replace(day=1)
-            )
-            thang_hien_tai = pd.Timestamp.now().date().replace(day=1)
-            if thang_tinh_phi < thang_bat_dau or thang_tinh_phi > thang_ket_thuc:
-                loi.append(
-                    f"Dòng {index + 2}: Tháng tính phí không nằm trong thời hạn hợp đồng (bỏ qua)"
-                )
-                continue
-            if thang_tinh_phi > thang_hien_tai:
-                loi.append(
-                    f"Dòng {index + 2}: Không thể tạo hóa đơn cho tháng chưa đến (bỏ qua)"
-                )
+            try:
+                kiem_tra_thang_tinh_phi(hop_dong, thang_tinh_phi)
+            except ValueError as exc:
+                loi.append(f"Dòng {index + 2}: {exc} (bỏ qua)")
                 continue
 
             check_trung = await phien.execute(
@@ -151,7 +146,7 @@ async def upload_hoa_don_excel(
                 tien_dien=tien_dien,
                 tien_nuoc=tien_nuoc,
                 phi_khac=phi_khac,
-                trang_thai_thanh_toan="UNPAID",
+                trang_thai_thanh_toan=TrangThaiThanhToan.UNPAID,
             )
             phien.add(chi_phi_moi)
             thanh_cong += 1
@@ -190,7 +185,12 @@ async def thanh_toan_hoa_don(
     phien: AsyncSession = Depends(lay_phien_csdl),
     nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.LANDLORD])),
 ):
-    chi_phi = await danh_dau_thanh_toan(phien, ma_chi_phi, nguoi_dung.ma_nguoi_dung)
+    try:
+        chi_phi = await danh_dau_thanh_toan(
+            phien, ma_chi_phi, nguoi_dung.ma_nguoi_dung
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     if not chi_phi:
         raise HTTPException(status_code=404, detail="Không tìm thấy hóa đơn")
     return chi_phi
@@ -219,9 +219,12 @@ async def hoan_tac(
     phien: AsyncSession = Depends(lay_phien_csdl),
     nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.LANDLORD])),
 ):
-    chi_phi = await hoan_tac_thanh_toan(
-        phien, ma_chi_phi, nguoi_dung.ma_nguoi_dung
-    )
+    try:
+        chi_phi = await hoan_tac_thanh_toan(
+            phien, ma_chi_phi, nguoi_dung.ma_nguoi_dung
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     if not chi_phi:
         raise HTTPException(status_code=404, detail="Không tìm thấy hóa đơn")
     return chi_phi

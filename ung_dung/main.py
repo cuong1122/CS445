@@ -1,10 +1,12 @@
 from contextlib import asynccontextmanager
+import asyncio
+from datetime import date
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
-from sqlalchemy import text
+from sqlalchemy import select, text
 from ung_dung.co_so_du_lieu.ket_noi import PhienLamViec, engine
 from ung_dung.thao_tac.danh_muc import dong_bo_khu_vuc_da_nang
 from ung_dung.api.tuyen.phong import router as router_phong
@@ -20,8 +22,48 @@ from ung_dung.api.tuyen.thong_ke import router as router_thong_ke
 from ung_dung.api.tuyen.phan_hoi import router as router_phan_hoi
 from ung_dung.api.tuyen.cskh import router as router_cskh
 
+
+async def het_han_hop_dong(phien) -> None:
+    from ung_dung.co_so_du_lieu.mo_hinh import HopDong, TrangThaiHopDong
+    from ung_dung.thao_tac.hop_dong import dong_bo_trang_thai_phong
+    from ung_dung.co_so_du_lieu.mo_hinh import Phong
+
+    ket_qua = await phien.execute(
+        select(HopDong).where(
+            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+            HopDong.ngay_ket_thuc.is_not(None),
+            HopDong.ngay_ket_thuc < date.today(),
+        )
+    )
+    hop_dong_het_han = list(ket_qua.scalars().all())
+    phong_ids = {hop_dong.ma_phong for hop_dong in hop_dong_het_han}
+    if not phong_ids:
+        return
+    for hop_dong in hop_dong_het_han:
+        hop_dong.trang_thai = TrangThaiHopDong.ENDED
+    await phien.flush()
+    ket_qua_phong = await phien.execute(
+        select(Phong).where(Phong.ma_phong.in_(phong_ids))
+    )
+    for phong in ket_qua_phong.scalars().all():
+        await dong_bo_trang_thai_phong(phien, phong)
+    await phien.commit()
+
+
+async def vong_lap_het_han_hop_dong() -> None:
+    while True:
+        try:
+            async with PhienLamViec() as phien:
+                await het_han_hop_dong(phien)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"[contract-expiry] Không thể xử lý hợp đồng hết hạn: {exc}")
+        await asyncio.sleep(3600)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    task_het_han = asyncio.create_task(vong_lap_het_han_hop_dong())
     try:
         async with engine.begin() as conn:
             await conn.execute(
@@ -41,6 +83,85 @@ async def lifespan(app: FastAPI):
             )
             await conn.execute(
                 text(
+                    "ALTER TABLE anh_phong "
+                    "ADD COLUMN IF NOT EXISTS public_id VARCHAR(255);"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE dat_lich "
+                    "ADD COLUMN IF NOT EXISTS ma_tra_cuu VARCHAR(32);"
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    UPDATE dat_lich
+                    SET ma_tra_cuu = substr(
+                        md5(random()::text || ma_dat_lich::text),
+                        1,
+                        32
+                    )
+                    WHERE ma_tra_cuu IS NULL;
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    WITH trung AS (
+                        SELECT ma_dat_lich,
+                               ROW_NUMBER() OVER (
+                                   PARTITION BY ma_phong, ngay_hen, sdt_lien_he
+                                   ORDER BY ngay_tao DESC, ma_dat_lich DESC
+                               ) AS stt
+                        FROM dat_lich
+                        WHERE trang_thai IN ('PENDING', 'CONFIRMED')
+                    )
+                    UPDATE dat_lich
+                    SET trang_thai = 'REJECTED'
+                    FROM trung
+                    WHERE dat_lich.ma_dat_lich = trung.ma_dat_lich
+                      AND trung.stt > 1;
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    CREATE UNIQUE INDEX IF NOT EXISTS uq_dat_lich_khong_trung
+                    ON dat_lich (ma_phong, ngay_hen, sdt_lien_he)
+                    WHERE trang_thai IN ('PENDING', 'CONFIRMED');
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    WITH phuong_an AS (
+                        SELECT ma_phong,
+                               ROW_NUMBER() OVER (
+                                   PARTITION BY ma_chu_tro, lower(btrim(ten_phong))
+                                   ORDER BY ma_phong
+                               ) AS stt
+                        FROM phong
+                    )
+                    UPDATE phong
+                    SET ten_phong = btrim(ten_phong) || ' #' || phong.ma_phong
+                    FROM phuong_an
+                    WHERE phong.ma_phong = phuong_an.ma_phong
+                      AND phuong_an.stt > 1;
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_phong_chu_tro_ten "
+                    "ON phong (ma_chu_tro, lower(btrim(ten_phong)));"
+                )
+            )
+            await conn.execute(
+                text(
                     "ALTER TYPE trang_thai_dat_lich_enum "
                     "ADD VALUE IF NOT EXISTS 'CANCELLED';"
                 )
@@ -50,6 +171,47 @@ async def lifespan(app: FastAPI):
                     "ALTER TABLE chi_phi "
                     "ADD COLUMN IF NOT EXISTS trang_thai_thanh_toan "
                     "VARCHAR(24) NOT NULL DEFAULT 'UNPAID';"
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    DO $$
+                    BEGIN
+                        IF NOT EXISTS (
+                            SELECT 1 FROM pg_type
+                            WHERE typname = 'trang_thai_thanh_toan_enum'
+                        ) THEN
+                            CREATE TYPE trang_thai_thanh_toan_enum AS ENUM
+                                ('UNPAID', 'PENDING_CONFIRMATION', 'PAID');
+                        END IF;
+                    END $$;
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    DO $$
+                    BEGIN
+                        IF EXISTS (
+                            SELECT 1
+                            FROM information_schema.columns
+                            WHERE table_schema = current_schema()
+                              AND table_name = 'chi_phi'
+                              AND column_name = 'trang_thai_thanh_toan'
+                              AND data_type IN ('character varying', 'text')
+                        ) THEN
+                            ALTER TABLE chi_phi
+                            ALTER COLUMN trang_thai_thanh_toan DROP DEFAULT,
+                            ALTER COLUMN trang_thai_thanh_toan
+                                TYPE trang_thai_thanh_toan_enum
+                                USING upper(trim(trang_thai_thanh_toan))::trang_thai_thanh_toan_enum,
+                            ALTER COLUMN trang_thai_thanh_toan
+                                SET DEFAULT 'UNPAID';
+                        END IF;
+                    END $$;
+                    """
                 )
             )
             await conn.execute(
@@ -202,9 +364,30 @@ async def lifespan(app: FastAPI):
             )
         async with PhienLamViec() as phien:
             await dong_bo_khu_vuc_da_nang(phien)
+            try:
+                from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung
+                from ung_dung.thao_tac.nguoi_dung import luu_tru_cccd_bao_mat
+
+                ket_qua = await phien.execute(
+                    select(NguoiDung).where(NguoiDung.cccd_ma_hoa.is_not(None))
+                )
+                for nguoi_dung in ket_qua.scalars().all():
+                    gia_tri = nguoi_dung.cccd_ma_hoa or ""
+                    if len(gia_tri) != 69 or gia_tri[64] != ":":
+                        nguoi_dung.cccd_ma_hoa = luu_tru_cccd_bao_mat(gia_tri)
+                await phien.commit()
+            except Exception as exc:
+                print(f"[startup] Không thể bảo mật dữ liệu CCCD cũ: {exc}")
     except Exception as exc:
         print(f"[startup] Không thể đồng bộ schema CSDL: {exc}")
-    yield
+    try:
+        yield
+    finally:
+        task_het_han.cancel()
+        try:
+            await task_het_han
+        except asyncio.CancelledError:
+            pass
 
 
 ung_dung = FastAPI(

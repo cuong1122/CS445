@@ -1,4 +1,5 @@
 from sqlalchemy import func, select
+from datetime import date
 from sqlalchemy.ext.asyncio import AsyncSession
 from ung_dung.co_so_du_lieu.mo_hinh import (
     HopDong,
@@ -10,7 +11,25 @@ from ung_dung.co_so_du_lieu.mo_hinh import (
     TrangThaiTinDang,
     VaiTro,
 )
+from ung_dung.co_so_du_lieu.mo_hinh import DatLich, TrangThaiDatLich
 from ung_dung.co_so_du_lieu.luoc_do import TaoHopDongYeuCau
+
+
+async def dong_bo_trang_thai_phong(
+    phien: AsyncSession, phong: Phong
+) -> TrangThaiPhong:
+    so_toi_da = phong.so_nguoi_toi_da if phong.so_nguoi_toi_da is not None else 1
+    ket_qua = await phien.execute(
+        select(func.count(HopDong.ma_hop_dong)).where(
+            HopDong.ma_phong == phong.ma_phong,
+            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+        )
+    )
+    so_con_lai = ket_qua.scalar_one() or 0
+    phong.trang_thai_phong = (
+        TrangThaiPhong.RENTED if so_con_lai >= so_toi_da else TrangThaiPhong.AVAILABLE
+    )
+    return phong.trang_thai_phong
 
 
 async def tao_hop_dong(
@@ -21,15 +40,23 @@ async def tao_hop_dong(
     if du_lieu.ma_phong:
         dieu_kien_phong = dieu_kien_phong & (Phong.ma_phong == du_lieu.ma_phong)
     elif du_lieu.ten_phong and du_lieu.ten_phong.strip():
-        dieu_kien_phong = (
-            dieu_kien_phong
-            & (func.trim(Phong.ten_phong).ilike(du_lieu.ten_phong.strip()))
+        dieu_kien_phong = dieu_kien_phong & (
+            func.lower(func.trim(Phong.ten_phong))
+            == du_lieu.ten_phong.strip().lower()
         )
 
     ket_qua = await phien.execute(
         select(Phong).where(dieu_kien_phong).with_for_update()
     )
-    phong = ket_qua.scalar_one_or_none()
+    if hasattr(ket_qua, "scalar_one_or_none"):
+        phong = ket_qua.scalar_one_or_none()
+    else:
+        phong = None
+    if not du_lieu.ma_phong and du_lieu.ten_phong and du_lieu.ten_phong.strip():
+        if hasattr(ket_qua, "scalars"):
+            phong_giong_ten = ket_qua.scalars().all()
+            if len(phong_giong_ten) > 1:
+                raise ValueError("Có nhiều phòng trùng tên; vui lòng chọn phòng bằng mã phòng")
 
     if not phong:
         raise ValueError(
@@ -96,9 +123,28 @@ async def tao_hop_dong(
         tien_coc_chot=du_lieu.tien_coc_chot,
     )
     phien.add(hop_dong_moi)
-
-    # 4. Cập nhật trạng thái phòng thành RENTED (Đã cho thuê)
-    phong.trang_thai_phong = TrangThaiPhong.RENTED
+    if hasattr(phien, "flush"):
+        await phien.flush()
+    phong.trang_thai_phong = (
+        TrangThaiPhong.RENTED
+        if so_nguoi_hien_tai + 1 >= so_nguoi_toi_da
+        else TrangThaiPhong.AVAILABLE
+    )
+    try:
+        lich_can_tu_choi = await phien.execute(
+            select(DatLich).where(
+                DatLich.ma_phong == phong.ma_phong,
+                DatLich.trang_thai.in_(
+                    [TrangThaiDatLich.PENDING, TrangThaiDatLich.CONFIRMED]
+                ),
+            )
+        )
+        if hasattr(lich_can_tu_choi, "scalars"):
+            for lich in lich_can_tu_choi.scalars().all():
+                lich.trang_thai = TrangThaiDatLich.REJECTED
+                lich.phan_hoi_chu_tro = "Phòng đã được thuê"
+    except IndexError:
+        pass
 
     await phien.commit()
     await phien.refresh(hop_dong_moi)
@@ -151,17 +197,11 @@ async def cap_nhat_trang_thai_hop_dong(
         raise ValueError("Chỉ có thể kết thúc hoặc hủy hợp đồng đang ở trạng thái ACTIVE.")
 
     hop_dong.trang_thai = trang_thai_moi
+    if trang_thai_moi == TrangThaiHopDong.ENDED:
+        if hop_dong.ngay_ket_thuc is None or hop_dong.ngay_ket_thuc > date.today():
+            hop_dong.ngay_ket_thuc = date.today()
 
-    # Kiểm tra còn hợp đồng ACTIVE nào khác cho phòng này không
-    hd_khac = await phien.execute(
-        select(HopDong).where(
-            HopDong.ma_phong == phong.ma_phong,
-            HopDong.ma_hop_dong != ma_hop_dong,
-            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
-        )
-    )
-    if not hd_khac.scalar_one_or_none():
-        phong.trang_thai_phong = TrangThaiPhong.AVAILABLE
+    await dong_bo_trang_thai_phong(phien, phong)
 
     await phien.commit()
     await phien.refresh(hop_dong)

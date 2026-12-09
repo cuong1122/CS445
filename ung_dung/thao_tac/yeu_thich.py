@@ -1,7 +1,12 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from ung_dung.co_so_du_lieu.mo_hinh import YeuThich, Phong, TrangThaiTinDang
+from ung_dung.co_so_du_lieu.mo_hinh import (
+    YeuThich,
+    Phong,
+    TrangThaiTinDang,
+    NguoiDung,
+)
 
 
 async def thay_doi_yeu_thich(
@@ -41,10 +46,12 @@ async def lay_danh_sach_phong_yeu_thich(
     ket_qua = await phien.execute(
         select(Phong)
         .join(YeuThich, YeuThich.ma_phong == Phong.ma_phong)
+        .join(NguoiDung, NguoiDung.ma_nguoi_dung == Phong.ma_chu_tro)
         .options(selectinload(Phong.danh_sach_anh))
         .where(
             YeuThich.ma_nguoi_thue == ma_nguoi_dung,
             Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+            NguoiDung.trang_thai == "ACTIVE",
         )
         .order_by(YeuThich.ngay_tao.desc())
     )
@@ -68,9 +75,11 @@ async def lay_danh_sach_phong_yeu_thich_khach(
     ket_qua = await phien.execute(
         select(Phong)
         .options(selectinload(Phong.danh_sach_anh))
+        .join(NguoiDung, NguoiDung.ma_nguoi_dung == Phong.ma_chu_tro)
         .where(
             Phong.ma_phong.in_(set(danh_sach_ma_phong)),
             Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+            NguoiDung.trang_thai == "ACTIVE",
         )
     )
     danh_sach_phong = list(ket_qua.scalars().all())

@@ -25,6 +25,7 @@ from ung_dung.co_so_du_lieu.mo_hinh import (
     TrangThaiPhong,
     TrangThaiTinDang,
     VaiTro,
+    TrangThaiThanhToan,
 )
 
 
@@ -310,6 +311,8 @@ class TaoHopDongYeuCau(BaseModel):
 
         if self.ngay_ket_thuc <= self.ngay_bat_dau:
             raise ValueError("Ngày kết thúc phải sau ngày bắt đầu")
+        if self.ngay_bat_dau > date.today() + timedelta(days=30):
+            raise ValueError("Ngày bắt đầu hợp đồng không được quá 30 ngày tới")
 
         thang = self.ngay_bat_dau.month
         nam = self.ngay_bat_dau.year
@@ -369,7 +372,7 @@ class ChiPhiPhanHoi(BaseModel):
     phi_khac: Decimal
     tong_tien: Decimal  # Thuộc tính @property bên model
     ngay_thanh_toan: datetime | None
-    trang_thai_thanh_toan: str = "UNPAID"
+    trang_thai_thanh_toan: TrangThaiThanhToan = TrangThaiThanhToan.UNPAID
     ngay_tao: datetime
 
 

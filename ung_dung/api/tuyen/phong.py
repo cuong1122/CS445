@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, UploadFile, status
 from pydantic import Field
 from sqlalchemy import select
+from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -140,6 +141,7 @@ async def upload_anh_phong(
             anh_moi = AnhPhong(
                 ma_phong=ma_phong,
                 duong_dan_anh=anh_cloudinary.url,
+                public_id=anh_cloudinary.public_id,
                 la_anh_chinh=la_chinh,
                 thu_tu=thu_tu_bat_dau + idx,
             )
@@ -243,13 +245,24 @@ async def them_phong(
     phien: AsyncSession = Depends(lay_phien_csdl),
     nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.LANDLORD])),
 ):
-    """Thêm phòng trực tiếp, không cần Admin duyệt."""
+    """Tin mới cần duyệt trừ chủ trọ đã có ít nhất một tin APPROVED."""
     try:
+        da_co_tin_duyet = await phien.scalar(
+            select(func.count(Phong.ma_phong)).where(
+                Phong.ma_chu_tro == nguoi_dung.ma_nguoi_dung,
+                Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+            )
+        )
+        trang_thai = (
+            TrangThaiTinDang.APPROVED
+            if (da_co_tin_duyet or 0) > 0
+            else TrangThaiTinDang.PENDING
+        )
         return await tao_phong_moi(
             phien,
             du_lieu,
             nguoi_dung.ma_nguoi_dung,
-            TrangThaiTinDang.APPROVED,
+            trang_thai,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -350,7 +363,10 @@ async def lay_chi_tiet_phong(
         select(NguoiDung).where(NguoiDung.ma_nguoi_dung == phong.ma_chu_tro)
     )
     chu_tro = ket_qua_chu_tro.scalar_one_or_none()
-    if not chu_tro:
+    if not chu_tro or (
+        hasattr(chu_tro, "trang_thai")
+        and chu_tro.trang_thai != TrangThaiNguoiDung.ACTIVE
+    ):
         raise HTTPException(status_code=404, detail="Không tìm thấy chủ trọ")
 
     danh_sach_anh = [
@@ -420,6 +436,22 @@ async def cap_nhat_thong_tin_phong(
             status_code=404, detail="Không tìm thấy phòng hoặc bạn không có quyền sửa!"
         )
     return phong
+
+
+@router.put("/{ma_phong}/an-hien")
+async def an_hien_tin_phong(
+    ma_phong: int,
+    trang_thai: TrangThaiTinDang,
+    phien: AsyncSession = Depends(lay_phien_csdl),
+    nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.LANDLORD])),
+):
+    from ung_dung.thao_tac.phong import an_hien_phong
+    try:
+        return await an_hien_phong(
+            phien, ma_phong, nguoi_dung.ma_nguoi_dung, trang_thai
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.delete("/{ma_phong}")

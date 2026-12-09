@@ -1,5 +1,7 @@
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
+import secrets
 from ung_dung.co_so_du_lieu.mo_hinh import (
     DatLich,
     Phong,
@@ -56,16 +58,23 @@ async def tao_dat_lich(
     else:
         dieu_kien_trung.append(DatLich.sdt_lien_he == du_lieu_dict["sdt_lien_he"])
 
-    trung_lich = await phien.execute(select(DatLich).where(*dieu_kien_trung))
-    if trung_lich.scalar_one_or_none():
+    trung_lich = await phien.execute(select(DatLich).where(*dieu_kien_trung).limit(1))
+    if trung_lich.scalars().first():
         raise ValueError("Bạn đã đặt lịch xem phòng này vào khung giờ này rồi")
 
     # 3. Tạo bản ghi
     dat_lich_moi = DatLich(
-        ma_phong=ma_phong, ma_nguoi_thue=ma_nguoi_thue, **du_lieu_dict
+        ma_phong=ma_phong,
+        ma_nguoi_thue=ma_nguoi_thue,
+        ma_tra_cuu=secrets.token_urlsafe(8),
+        **du_lieu_dict,
     )
     phien.add(dat_lich_moi)
-    await phien.commit()
+    try:
+        await phien.commit()
+    except IntegrityError:
+        await phien.rollback()
+        raise ValueError("Bạn đã đặt lịch xem phòng này vào khung giờ này rồi")
     await phien.refresh(dat_lich_moi)
     return dat_lich_moi
 
@@ -101,6 +110,30 @@ async def cap_nhat_trang_thai_dat_lich(
     )
     dat_lich = ket_qua.scalar_one_or_none()
     if dat_lich:
+        cho_phep = {
+            TrangThaiDatLich.PENDING: {
+                TrangThaiDatLich.CONFIRMED,
+                TrangThaiDatLich.REJECTED,
+            },
+            TrangThaiDatLich.CONFIRMED: {TrangThaiDatLich.REJECTED},
+            TrangThaiDatLich.REJECTED: set(),
+            TrangThaiDatLich.CANCELLED: set(),
+        }
+        if trang_thai not in cho_phep[dat_lich.trang_thai]:
+            raise ValueError(
+                f"Không thể chuyển lịch hẹn từ {dat_lich.trang_thai.value} "
+                f"sang {trang_thai.value}"
+            )
+        if trang_thai == TrangThaiDatLich.CONFIRMED:
+            if dat_lich.ngay_hen <= bay_gio_vn():
+                raise ValueError("Không thể xác nhận lịch hẹn đã qua giờ")
+            if dat_lich.ma_phong:
+                ket_qua_phong = await phien.execute(
+                    select(Phong).where(Phong.ma_phong == dat_lich.ma_phong)
+                )
+                phong = ket_qua_phong.scalar_one_or_none()
+                if not phong or phong.trang_thai_phong != TrangThaiPhong.AVAILABLE:
+                    raise ValueError("Phòng hiện không còn trống để xác nhận lịch hẹn")
         dat_lich.trang_thai = trang_thai
         if phan_hoi:
             dat_lich.phan_hoi_chu_tro = phan_hoi

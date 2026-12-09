@@ -3,7 +3,11 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ung_dung.co_so_du_lieu.ket_noi import lay_phien_csdl
-from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro
+from ung_dung.co_so_du_lieu.mo_hinh import (
+    NguoiDung,
+    TrangThaiNguoiDung,
+    VaiTro,
+)
 from ung_dung.loi.bao_mat import giai_ma_token
 from ung_dung.thao_tac.nguoi_dung import lay_nguoi_dung_theo_ma
 
@@ -25,7 +29,7 @@ async def lay_nguoi_dung_hien_tai(
         raise loi_xac_thuc
 
     nguoi_dung = await lay_nguoi_dung_theo_ma(phien, int(du_lieu["sub"]))
-    if nguoi_dung is None:
+    if nguoi_dung is None or nguoi_dung.trang_thai != TrangThaiNguoiDung.ACTIVE:
         raise loi_xac_thuc
     return nguoi_dung
 
@@ -43,7 +47,10 @@ async def lay_nguoi_dung_tuy_chon(
     du_lieu = giai_ma_token(token)
     if du_lieu is None or du_lieu.get("sub") is None:
         return None
-    return await lay_nguoi_dung_theo_ma(phien, int(du_lieu["sub"]))
+    nguoi_dung = await lay_nguoi_dung_theo_ma(phien, int(du_lieu["sub"]))
+    if nguoi_dung is None or nguoi_dung.trang_thai != TrangThaiNguoiDung.ACTIVE:
+        return None
+    return nguoi_dung
 
 
 # Hàm tạo Dependency kiểm tra quyền

@@ -105,6 +105,15 @@ async def huy_lich_hen(
     nguoi_dung: NguoiDung | None = Depends(lay_nguoi_dung_tuy_chon),
 ):
     try:
+        if nguoi_dung is not None:
+            if nguoi_dung.vai_tro != VaiTro.TENANT:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Bạn không có quyền thực hiện hành động này",
+                )
+            return await huy_lich_hen_nguoi_thue(
+                phien, ma_dat_lich, nguoi_dung.ma_nguoi_dung
+            )
         if du_lieu is not None:
             return await huy_lich_hen_theo_thong_tin(
                 phien, ma_dat_lich, du_lieu.ten_lien_he, du_lieu.sdt_lien_he
@@ -114,11 +123,5 @@ async def huy_lich_hen(
                 status_code=401,
                 detail="Vui lòng đăng nhập hoặc nhập đúng họ tên và số điện thoại",
             )
-        if nguoi_dung.vai_tro != VaiTro.TENANT:
-            raise HTTPException(
-                status_code=403,
-                detail="Bạn không có quyền thực hiện hành động này",
-            )
-        return await huy_lich_hen_nguoi_thue(phien, ma_dat_lich, nguoi_dung.ma_nguoi_dung)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

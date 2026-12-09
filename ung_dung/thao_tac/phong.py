@@ -8,6 +8,7 @@ from ung_dung.co_so_du_lieu.luoc_do import TaoPhongYeuCau
 from ung_dung.co_so_du_lieu.mo_hinh import (
     AnhPhong,
     DanhMuc,
+    DatLich,
     HopDong,
     LoaiDanhMuc,
     NguoiDung,
@@ -154,7 +155,11 @@ async def lay_danh_sach_phong_da_duyet(phien: AsyncSession) -> list[Phong]:
     ket_qua = await phien.execute(
         select(Phong)
         .options(selectinload(Phong.danh_sach_anh))
-        .where(Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED)
+        .join(NguoiDung, NguoiDung.ma_nguoi_dung == Phong.ma_chu_tro)
+        .where(
+            Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+            NguoiDung.trang_thai == "ACTIVE",
+        )
     )
     danh_sach_phong = list(ket_qua.scalars().all())
 
@@ -297,9 +302,11 @@ async def tim_kiem_phong(
     lenh_truy_van = (
         select(Phong)
         .options(selectinload(Phong.danh_sach_anh))
+        .join(NguoiDung, NguoiDung.ma_nguoi_dung == Phong.ma_chu_tro)
         .where(
             Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
             Phong.trang_thai_phong == TrangThaiPhong.AVAILABLE,
+            NguoiDung.trang_thai == "ACTIVE",
         )
     )
 
@@ -375,6 +382,11 @@ async def cap_nhat_phong(
     phong = ket_qua.scalar_one_or_none()
 
     if phong:
+        truong_nhay_cam = {"tieu_de", "mo_ta", "dia_chi", "ma_khu_vuc"}
+        co_thay_doi_nhay_cam = any(
+            key in du_lieu and getattr(phong, key) != du_lieu[key]
+            for key in truong_nhay_cam
+        )
         if "so_nguoi_toi_da" in du_lieu:
             ket_qua_so_nguoi = await phien.execute(
                 select(func.count(HopDong.ma_hop_dong)).where(
@@ -396,6 +408,9 @@ async def cap_nhat_phong(
 
         for key, value in du_lieu.items():
             setattr(phong, key, value)
+        if "so_nguoi_toi_da" in du_lieu:
+            from ung_dung.thao_tac.hop_dong import dong_bo_trang_thai_phong
+            await dong_bo_trang_thai_phong(phien, phong)
         if tien_ich_ids is not None:
             ket_qua_tien_ich = await phien.execute(
                 select(TienIchPhong).where(TienIchPhong.ma_phong == ma_phong)
@@ -413,23 +428,78 @@ async def cap_nhat_phong(
                     if ma_tien_ich not in ids_hien_tai
                 ]
             )
+        if co_thay_doi_nhay_cam and phong.trang_thai_tin_dang in (
+            TrangThaiTinDang.APPROVED,
+            TrangThaiTinDang.HIDDEN,
+        ):
+            phong.trang_thai_tin_dang = TrangThaiTinDang.PENDING
         await phien.commit()
         await phien.refresh(phong)
     return phong
 
 
-async def xoa_phong(phien: AsyncSession, ma_phong: int, ma_chu_tro: int) -> bool:
+async def an_hien_phong(
+    phien: AsyncSession, ma_phong: int, ma_chu_tro: int, trang_thai_moi: TrangThaiTinDang
+) -> Phong:
     ket_qua = await phien.execute(
         select(Phong).where(Phong.ma_phong == ma_phong, Phong.ma_chu_tro == ma_chu_tro)
+    )
+    phong = ket_qua.scalar_one_or_none()
+    if not phong:
+        raise ValueError("Không tìm thấy phòng hoặc bạn không có quyền cập nhật.")
+    if trang_thai_moi not in (TrangThaiTinDang.APPROVED, TrangThaiTinDang.HIDDEN):
+        raise ValueError("Chỉ được chuyển tin giữa APPROVED và HIDDEN.")
+    if phong.trang_thai_tin_dang not in (
+        TrangThaiTinDang.APPROVED,
+        TrangThaiTinDang.HIDDEN,
+    ):
+        raise ValueError("Chỉ ẩn hoặc hiện lại tin đã được duyệt.")
+    phong.trang_thai_tin_dang = trang_thai_moi
+    await phien.commit()
+    await phien.refresh(phong)
+    return phong
+
+
+async def xoa_phong(phien: AsyncSession, ma_phong: int, ma_chu_tro: int) -> bool:
+    ket_qua = await phien.execute(
+        select(Phong)
+        .options(selectinload(Phong.danh_sach_anh))
+        .where(Phong.ma_phong == ma_phong, Phong.ma_chu_tro == ma_chu_tro)
     )
     phong = ket_qua.scalar_one_or_none()
 
     if not phong:
         return False
 
+    lich_hen = await phien.execute(
+        select(DatLich.ma_dat_lich).where(DatLich.ma_phong == ma_phong).limit(1)
+    )
+    if lich_hen.scalar_one_or_none():
+        raise ValueError(
+            "Không thể xóa phòng vì đang có lịch hẹn liên quan. "
+            "Vui lòng ẩn tin thay cho xóa."
+        )
+    hop_dong = await phien.execute(
+        select(HopDong.ma_hop_dong).where(HopDong.ma_phong == ma_phong).limit(1)
+    )
+    if hop_dong.scalar_one_or_none():
+        raise ValueError(
+            "Không thể xóa phòng vì đang có hợp đồng liên quan. "
+            "Vui lòng ẩn tin thay cho xóa."
+        )
+
+
     try:
+        public_ids = [
+            anh.public_id
+            for anh in getattr(phong, "danh_sach_anh", [])
+            if getattr(anh, "public_id", None)
+        ]
         await phien.delete(phong)
         await phien.commit()
+        if public_ids:
+            from ung_dung.loi.cloudinary import xoa_anh_cloudinary
+            await xoa_anh_cloudinary(public_ids)
         return True
     except IntegrityError:
         # Lỗi xảy ra khi phòng đã có hợp đồng hoặc hóa đơn liên kết (Khóa ngoại)
