@@ -5,11 +5,27 @@
 <div class="max-w-7xl mx-auto w-full px-6 py-10">
     <div class="mb-8">
         <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý tin/phòng</h1>
-        <p class="text-sm text-slate-500 mt-1">Kiểm tra tình trạng phòng, xử lý tin vi phạm và lưu hồ sơ thay vì xóa dữ liệu liên quan.</p>
+        <p class="text-sm text-slate-500 mt-1">Xem số phòng và người thuê theo chủ trọ, kiểm tra tình trạng phòng, xử lý tin vi phạm và lưu hồ sơ thay vì xóa dữ liệu liên quan.</p>
     </div>
 
+    <section class="mb-6 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="font-bold text-slate-800">Tổng quan theo chủ trọ</h2>
+                <p class="mt-1 text-xs text-slate-500">Chỉ tính người thuê có hợp đồng đang hoạt động.</p>
+            </div>
+            <select id="loc-chu-tro" aria-label="Lọc theo chủ trọ"
+                class="w-full sm:w-80 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
+                <option value="">Tất cả chủ trọ</option>
+            </select>
+        </div>
+        <div id="thong-ke-chu-tro" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <p class="text-sm text-slate-500">Đang tải thống kê...</p>
+        </div>
+    </section>
+
     <div class="flex flex-col sm:flex-row gap-3 mb-5">
-        <input id="tu-khoa" type="search" placeholder="Tìm tiêu đề, địa chỉ, chủ trọ..."
+        <input id="tu-khoa" type="search" placeholder="Tìm phòng, chủ trọ, người thuê..."
             class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-light focus:border-brand">
         <select id="loc-trang-thai" class="sm:w-56 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
             <option value="">Tất cả trạng thái tin</option>
@@ -28,13 +44,14 @@
                     <tr class="bg-slate-50 text-slate-600 text-sm font-semibold border-b border-slate-200">
                         <th class="py-4 px-5">Phòng</th>
                         <th class="py-4 px-5">Chủ trọ</th>
+                        <th class="py-4 px-5">Người thuê hiện tại</th>
                         <th class="py-4 px-5">Tình trạng</th>
                         <th class="py-4 px-5">Tin đăng</th>
                         <th class="py-4 px-5 text-right">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody id="bang-phong" class="divide-y divide-slate-100 text-sm">
-                    <tr><td colspan="5" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
+                    <tr><td colspan="6" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -59,6 +76,10 @@
     document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('tu-khoa').addEventListener('input', renderBang);
         document.getElementById('loc-trang-thai').addEventListener('change', renderBang);
+        document.getElementById('loc-chu-tro').addEventListener('change', () => {
+            renderThongKeChuTro();
+            renderBang();
+        });
         taiDanhSachPhong();
     });
 
@@ -77,25 +98,96 @@
                 throw new Error(`Không thể tải phòng (HTTP ${response.status})`);
             }
             danhSachPhong = await response.json();
+            capNhatBoLocChuTro();
+            renderThongKeChuTro();
             renderBang();
         } catch (error) {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-10 text-red-600">${thoatHtml(error.message)}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-red-600">${thoatHtml(error.message)}</td></tr>`;
         }
+    }
+
+    function nhomPhongTheoChuTro() {
+        const nhom = new Map();
+        danhSachPhong.forEach(phong => {
+            const maChuTro = String(phong.ma_chu_tro);
+            if (!nhom.has(maChuTro)) {
+                nhom.set(maChuTro, {
+                    ma_chu_tro: maChuTro,
+                    ten_chu_tro: phong.ten_chu_tro,
+                    email_chu_tro: phong.email_chu_tro,
+                    phong: []
+                });
+            }
+            nhom.get(maChuTro).phong.push(phong);
+        });
+        return [...nhom.values()].sort((a, b) =>
+            a.ten_chu_tro.localeCompare(b.ten_chu_tro, 'vi')
+        );
+    }
+
+    function capNhatBoLocChuTro() {
+        const select = document.getElementById('loc-chu-tro');
+        const daChon = select.value;
+        const nhomChuTro = nhomPhongTheoChuTro();
+        select.innerHTML = '<option value="">Tất cả chủ trọ</option>' +
+            nhomChuTro.map(chuTro => `
+                <option value="${thoatHtml(chuTro.ma_chu_tro)}">
+                    ${thoatHtml(chuTro.ten_chu_tro)} · ${thoatHtml(chuTro.email_chu_tro)} · ${chuTro.phong.length} phòng
+                </option>
+            `).join('');
+        if (nhomChuTro.some(chuTro => chuTro.ma_chu_tro === daChon)) {
+            select.value = daChon;
+        }
+    }
+
+    function renderThongKeChuTro() {
+        const maChuTro = document.getElementById('loc-chu-tro').value;
+        const phongTheoChuTro = maChuTro
+            ? danhSachPhong.filter(phong => String(phong.ma_chu_tro) === maChuTro)
+            : danhSachPhong;
+        const soPhongCoNguoiThue = phongTheoChuTro.filter(
+            phong => (phong.nguoi_thue_hien_tai || []).length > 0
+        ).length;
+        const soNguoiDangThue = phongTheoChuTro.reduce(
+            (tong, phong) => tong + (phong.nguoi_thue_hien_tai || []).length,
+            0
+        );
+        const thongKe = [
+            ['Tổng số phòng', phongTheoChuTro.length, 'meeting_room'],
+            ['Phòng có người thuê', soPhongCoNguoiThue, 'home_work'],
+            ['Người đang thuê', soNguoiDangThue, 'group']
+        ];
+        document.getElementById('thong-ke-chu-tro').innerHTML = thongKe.map(
+            ([nhan, giaTri, bieuTuong]) => `
+                <div class="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
+                    <span class="material-symbols-outlined text-brand">${bieuTuong}</span>
+                    <div>
+                        <div class="text-xs text-slate-500">${nhan}</div>
+                        <div class="font-bold text-slate-800">${giaTri}</div>
+                    </div>
+                </div>
+            `
+        ).join('');
     }
 
     function renderBang() {
         const tbody = document.getElementById('bang-phong');
         const tuKhoa = document.getElementById('tu-khoa').value.trim().toLocaleLowerCase('vi');
         const trangThai = document.getElementById('loc-trang-thai').value;
+        const maChuTro = document.getElementById('loc-chu-tro').value;
         const ketQua = danhSachPhong.filter(phong => {
-            const noiDung = `${phong.tieu_de} ${phong.dia_chi} ${phong.ten_chu_tro} ${phong.email_chu_tro}`.toLocaleLowerCase('vi');
+            const nguoiThue = (phong.nguoi_thue_hien_tai || [])
+                .map(nguoi => `${nguoi.ho_ten} ${nguoi.so_dien_thoai}`)
+                .join(' ');
+            const noiDung = `${phong.tieu_de} ${phong.dia_chi} ${phong.ten_chu_tro} ${phong.email_chu_tro} ${nguoiThue}`.toLocaleLowerCase('vi');
             return (!trangThai || phong.trang_thai_tin_dang === trangThai) &&
+                (!maChuTro || String(phong.ma_chu_tro) === maChuTro) &&
                 (!tuKhoa || noiDung.includes(tuKhoa));
         });
         document.getElementById('so-luong-phong').innerText = `Hiển thị ${ketQua.length} / ${danhSachPhong.length} phòng`;
 
         if (ketQua.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-slate-500">Không có phòng phù hợp.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-12 text-slate-500">Không có phòng phù hợp.</td></tr>';
             return;
         }
 
@@ -105,6 +197,15 @@
                 ? `<img src="${thoatHtml(phong.anh_chinh)}" alt="" class="w-16 h-16 object-cover rounded-lg">`
                 : '<div class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center text-slate-400"><span class="material-symbols-outlined">image</span></div>';
             const trangThaiPhong = phong.trang_thai_phong === 'RENTED' ? 'Đã thuê' : 'Còn trống';
+            const nguoiThue = (phong.nguoi_thue_hien_tai || []).length
+                ? `<ul class="space-y-2">${phong.nguoi_thue_hien_tai.map(nguoi => `
+                    <li>
+                        <div class="font-semibold text-slate-800">${thoatHtml(nguoi.ho_ten)}</div>
+                        <div class="text-xs text-slate-500">${thoatHtml(nguoi.so_dien_thoai)}</div>
+                        <div class="text-xs text-slate-400">Từ ${thoatHtml(nguoi.ngay_bat_dau)}</div>
+                    </li>
+                `).join('')}</ul>`
+                : '<span class="text-slate-400">Chưa có người thuê</span>';
             const actions = taoNutThaoTac(phong);
             return `
                 <tr class="hover:bg-slate-50/50">
@@ -120,6 +221,7 @@
                         <div class="text-xs text-slate-500">${thoatHtml(phong.email_chu_tro)}</div>
                         <div class="text-xs text-slate-500">${thoatHtml(phong.so_dien_thoai_chu_tro)}</div>
                     </td>
+                    <td class="py-4 px-5 min-w-48">${nguoiThue}</td>
                     <td class="py-4 px-5">${trangThaiPhong}</td>
                     <td class="py-4 px-5">${thoatHtml(tenTrangThaiTin[phong.trang_thai_tin_dang] || phong.trang_thai_tin_dang)}</td>
                     <td class="py-4 px-5 text-right min-w-48">${actions}</td>

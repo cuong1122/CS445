@@ -337,6 +337,9 @@ hoạt động được dùng trong bộ lọc/biểu mẫu.
 - Không cho admin tự khóa/xóa mình; không cho vô hiệu hóa admin đang hoạt động
   cuối cùng.
 - Đăng nhập từ chối tài khoản không ở `ACTIVE`.
+- Trang quản lý tin/phòng cho phép lọc theo chủ trọ, xem tổng số phòng, số phòng
+  có hợp đồng đang hoạt động và số người đang thuê; từng phòng hiển thị người
+  thuê hiện tại cùng số điện thoại và ngày bắt đầu hợp đồng.
 
 ### 6.10 Thống kê admin
 
@@ -416,7 +419,7 @@ là điều kiện ở backend.
 | `DELETE` | `/{ma_phong}` | Chủ phòng | Xóa phòng nếu không vướng dữ liệu liên quan |
 | `POST` | `/{ma_phong}/upload-anh` | Chủ phòng | Upload tối đa 10 ảnh cho phòng |
 | `GET` | `/cho-duyet` | `ADMIN` | Danh sách tin `PENDING` |
-| `GET` | `/quan-tri` | `ADMIN` | Danh sách phòng và chủ trọ |
+| `GET` | `/quan-tri` | `ADMIN` | Danh sách phòng, chủ trọ và người thuê có hợp đồng `ACTIVE` |
 | `PUT` | `/{ma_phong}/duyet` | `ADMIN` | Duyệt/từ chối tin |
 | `PUT` | `/quan-tri/{ma_phong}/trang-thai` | `ADMIN` | Chuyển trạng thái tin theo luồng hợp lệ |
 

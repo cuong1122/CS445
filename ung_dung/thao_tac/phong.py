@@ -81,6 +81,35 @@ async def tao_phong_moi(
 from sqlalchemy.orm import selectinload
 
 
+async def _lay_nguoi_thue_hien_tai_theo_phong(
+    phien: AsyncSession, ds_ma_phong: list[int]
+) -> dict[int, list[dict]]:
+    if not ds_ma_phong:
+        return {}
+
+    ket_qua = await phien.execute(
+        select(HopDong, NguoiDung)
+        .join(NguoiDung, NguoiDung.ma_nguoi_dung == HopDong.ma_nguoi_thue)
+        .where(
+            HopDong.ma_phong.in_(ds_ma_phong),
+            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+        )
+        .order_by(HopDong.ngay_bat_dau, NguoiDung.ho_ten)
+    )
+    nguoi_thue_theo_phong: dict[int, list[dict]] = {}
+    for hop_dong, nguoi_thue in ket_qua.all():
+        nguoi_thue_theo_phong.setdefault(hop_dong.ma_phong, []).append(
+            {
+                "ma_nguoi_dung": nguoi_thue.ma_nguoi_dung,
+                "ho_ten": nguoi_thue.ho_ten,
+                "so_dien_thoai": nguoi_thue.so_dien_thoai,
+                "ngay_bat_dau": hop_dong.ngay_bat_dau,
+                "ngay_ket_thuc": hop_dong.ngay_ket_thuc,
+            }
+        )
+    return nguoi_thue_theo_phong
+
+
 async def lay_danh_sach_phong_cua_toi(
     phien: AsyncSession, ma_chu_tro: int
 ) -> list[Phong]:
@@ -106,26 +135,9 @@ async def lay_danh_sach_phong_cua_toi(
         for phong in danh_sach_phong:
             phong.tien_ich_ids = tien_ich_theo_phong.get(phong.ma_phong, [])
 
-        ket_qua_nguoi_thue = await phien.execute(
-            select(HopDong, NguoiDung)
-            .join(NguoiDung, NguoiDung.ma_nguoi_dung == HopDong.ma_nguoi_thue)
-            .where(
-                HopDong.ma_phong.in_(ds_ma_phong),
-                HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
-            )
-            .order_by(HopDong.ngay_bat_dau, NguoiDung.ho_ten)
+        nguoi_thue_theo_phong = await _lay_nguoi_thue_hien_tai_theo_phong(
+            phien, ds_ma_phong
         )
-        nguoi_thue_theo_phong: dict[int, list[dict]] = {}
-        for hop_dong, nguoi_thue in ket_qua_nguoi_thue.all():
-            nguoi_thue_theo_phong.setdefault(hop_dong.ma_phong, []).append(
-                {
-                    "ma_nguoi_dung": nguoi_thue.ma_nguoi_dung,
-                    "ho_ten": nguoi_thue.ho_ten,
-                    "so_dien_thoai": nguoi_thue.so_dien_thoai,
-                    "ngay_bat_dau": hop_dong.ngay_bat_dau,
-                    "ngay_ket_thuc": hop_dong.ngay_ket_thuc,
-                }
-            )
         for phong in danh_sach_phong:
             phong.nguoi_thue_hien_tai = nguoi_thue_theo_phong.get(
                 phong.ma_phong, []
@@ -194,6 +206,14 @@ async def lay_danh_sach_phong_quan_tri(phien: AsyncSession) -> list[dict]:
                 "anh_chinh": chon_anh_chinh(phong),
             }
         )
+    nguoi_thue_theo_phong = await _lay_nguoi_thue_hien_tai_theo_phong(
+        phien, [phong["ma_phong"] for phong in danh_sach]
+    )
+    for phong in danh_sach:
+        phong["nguoi_thue_hien_tai"] = nguoi_thue_theo_phong.get(
+            phong["ma_phong"], []
+        )
+        phong["so_nguoi_dang_thue"] = len(phong["nguoi_thue_hien_tai"])
     return danh_sach
 
 
