@@ -55,6 +55,46 @@
         #main-navigation[data-collapsed="true"] .nav-label {
             display: none;
         }
+
+        #shared-sidebar {
+            width: 16rem;
+            flex: 0 0 16rem;
+            position: sticky;
+            top: 5rem;
+            height: calc(100vh - 5rem);
+            transition: width 200ms ease, flex-basis 200ms ease;
+        }
+
+        #shared-sidebar[data-collapsed="true"] {
+            width: 5rem;
+            flex-basis: 5rem;
+        }
+
+        #shared-sidebar[data-collapsed="true"] .shared-sidebar-title,
+        #shared-sidebar[data-collapsed="true"] .shared-menu-label {
+            display: none;
+        }
+
+        #shared-sidebar[data-collapsed="true"] .shared-menu-item {
+            justify-content: center;
+            gap: 0;
+        }
+
+        #shared-sidebar[data-collapsed="true"] .shared-sidebar-toggle {
+            width: 1.75rem;
+            height: 1.75rem;
+            padding: 0;
+        }
+
+        #shared-sidebar[data-collapsed="true"] .shared-sidebar-toggle .material-symbols-outlined {
+            font-size: 19px;
+        }
+
+        #shared-sidebar[data-collapsed="true"] .shared-sidebar-header {
+            justify-content: center;
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -117,10 +157,92 @@
     </header>
     {% endblock %}
 
+    {% block shared_sidebar %}
+    <aside id="shared-sidebar" data-collapsed="false" aria-label="Điều hướng chức năng"
+        class="hidden shrink-0 flex-col border-r border-slate-200 bg-white shadow-sm">
+        <div class="shared-sidebar-header flex h-14 items-center justify-between gap-2 border-b border-slate-100 px-4">
+            <span class="shared-sidebar-title text-xs font-bold uppercase tracking-wider text-slate-400">Menu chính</span>
+            <button id="shared-sidebar-toggle" type="button" aria-controls="shared-sidebar-menu"
+                aria-expanded="true" aria-label="Thu gọn menu" title="Thu gọn menu"
+                class="shared-sidebar-toggle flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand">
+                <span id="shared-sidebar-toggle-icon" aria-hidden="true" class="material-symbols-outlined">menu_open</span>
+            </button>
+        </div>
+        <nav id="shared-sidebar-menu" class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+            <a href="/dashboard" aria-label="Trang chủ" title="Trang chủ"
+                class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                <span aria-hidden="true" class="material-symbols-outlined text-[20px]">home</span><span class="shared-menu-label">Trang chủ</span>
+            </a>
+
+            <div id="shared-menu-tenant" class="hidden space-y-1">
+                <a href="/phong-cua-toi" aria-label="Phòng đang thuê" title="Phòng đang thuê" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">home_work</span><span class="shared-menu-label">Phòng đang thuê</span>
+                </a>
+                <a href="/tim-phong" aria-label="Tìm phòng trọ" title="Tìm phòng trọ" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">search</span><span class="shared-menu-label">Tìm phòng trọ</span>
+                </a>
+                <a href="/lich-hen-cua-toi" aria-label="Lịch hẹn" title="Lịch hẹn" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">calendar_month</span><span class="shared-menu-label">Lịch hẹn</span>
+                </a>
+                <a href="/hop-dong-cua-toi" aria-label="Hợp đồng" title="Hợp đồng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">contract</span><span class="shared-menu-label">Hợp đồng</span>
+                </a>
+                <a href="/hoa-don-cua-toi" aria-label="Hóa đơn" title="Hóa đơn" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">receipt</span><span class="shared-menu-label">Hóa đơn</span>
+                </a>
+                <a href="/phan-hoi-cua-toi" aria-label="Báo sự cố" title="Báo sự cố" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">build</span><span class="shared-menu-label">Báo sự cố</span>
+                </a>
+            </div>
+
+            <div id="shared-menu-landlord" class="hidden space-y-1">
+                <a href="/quan-ly-phong" aria-label="Quản lý phòng" title="Quản lý phòng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">meeting_room</span><span class="shared-menu-label">Quản lý phòng</span>
+                </a>
+                <a href="/quan-ly-lich-hen" aria-label="Duyệt lịch hẹn" title="Duyệt lịch hẹn" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">event_available</span><span class="shared-menu-label">Duyệt lịch hẹn</span>
+                </a>
+                <a href="/quan-ly-hop-dong" aria-label="Quản lý hợp đồng" title="Quản lý hợp đồng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">contract</span><span class="shared-menu-label">Quản lý hợp đồng</span>
+                </a>
+                <a href="/quan-ly-chi-phi" aria-label="Tính tiền" title="Tính tiền" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">payments</span><span class="shared-menu-label">Tính tiền</span>
+                </a>
+                <a href="/quan-ly-phan-hoi" aria-label="Phản hồi sự cố" title="Phản hồi sự cố" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">build</span><span class="shared-menu-label">Phản hồi sự cố</span>
+                </a>
+            </div>
+
+            <div id="shared-menu-admin" class="hidden space-y-1">
+                <a href="/admin-quan-ly-danh-muc" aria-label="Quản lý danh mục" title="Quản lý danh mục" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">category</span><span class="shared-menu-label">Quản lý danh mục</span>
+                </a>
+                <a href="/admin-thong-ke" aria-label="Thống kê khu vực" title="Thống kê khu vực" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">bar_chart</span><span class="shared-menu-label">Thống kê khu vực</span>
+                </a>
+                <a href="/admin-duyet-tin" aria-label="Duyệt tin đăng" title="Duyệt tin đăng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">fact_check</span><span class="shared-menu-label">Duyệt tin đăng</span>
+                </a>
+                <a href="/admin-quan-ly-phong" aria-label="Quản lý phòng" title="Quản lý phòng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">apartment</span><span class="shared-menu-label">Quản lý phòng</span>
+                </a>
+                <a href="/quan-ly-tai-khoan" aria-label="Quản lý tài khoản" title="Quản lý tài khoản" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">group</span><span class="shared-menu-label">Quản lý tài khoản</span>
+                </a>
+                <a href="/admin-quan-ly-danh-gia" aria-label="Quản lý đánh giá" title="Quản lý đánh giá" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">star</span><span class="shared-menu-label">Quản lý đánh giá</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+    {% endblock %}
+
     <!-- NỘI DUNG CHÍNH -->
-    <main class="flex-1 flex flex-col relative">
+    <div class="flex flex-1 min-h-0 w-full">
+    <main id="page-content" class="min-w-0 flex-1 flex flex-col relative">
         {% block content %}{% endblock %}
     </main>
+    </div>
 
     <!-- FOOTER CHUNG -->
     <footer class="w-full border-t border-slate-200 bg-white py-6 mt-auto">
@@ -141,6 +263,9 @@
         const mainNavigation = document.getElementById('main-navigation');
         const mainNavigationToggle = document.getElementById('main-navigation-toggle');
         const mainNavigationToggleIcon = document.getElementById('main-navigation-toggle-icon');
+        const sharedSidebar = document.getElementById('shared-sidebar');
+        const sharedSidebarToggle = document.getElementById('shared-sidebar-toggle');
+        const sharedSidebarToggleIcon = document.getElementById('shared-sidebar-toggle-icon');
 
         function setMainNavigationCollapsed(collapsed, persist = true) {
             mainNavigation.dataset.collapsed = String(collapsed);
@@ -168,6 +293,30 @@
             });
         }
 
+        function setSharedSidebarCollapsed(collapsed, persist = true) {
+            sharedSidebar.dataset.collapsed = String(collapsed);
+            sharedSidebarToggleIcon.textContent = collapsed ? 'menu' : 'menu_open';
+            sharedSidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+            sharedSidebarToggle.setAttribute(
+                'aria-label',
+                collapsed ? 'Mở rộng menu' : 'Thu gọn menu'
+            );
+            sharedSidebarToggle.title = collapsed ? 'Mở rộng menu' : 'Thu gọn menu';
+            if (persist) {
+                localStorage.setItem('dashboard_sidebar_collapsed', String(collapsed));
+            }
+        }
+
+        if (sharedSidebar && sharedSidebarToggle && sharedSidebarToggleIcon) {
+            setSharedSidebarCollapsed(
+                localStorage.getItem('dashboard_sidebar_collapsed') === 'true',
+                false
+            );
+            sharedSidebarToggle.addEventListener('click', () => {
+                setSharedSidebarCollapsed(sharedSidebar.dataset.collapsed !== 'true');
+            });
+        }
+
         // 1. Xử lý hiển thị User / Nút Đăng nhập
         document.addEventListener("DOMContentLoaded", async function () {
             const token = localStorage.getItem('access_token');
@@ -181,6 +330,21 @@
                         });
                         if (meRes.ok) {
                             const me = await meRes.json();
+                            if (sharedSidebar) {
+                                const sidebarMenuIds = {
+                                    TENANT: 'shared-menu-tenant',
+                                    LANDLORD: 'shared-menu-landlord',
+                                    ADMIN: 'shared-menu-admin'
+                                };
+                                const roleMenu = document.getElementById(
+                                    sidebarMenuIds[me.vai_tro]
+                                );
+                                if (roleMenu) {
+                                    roleMenu.classList.remove('hidden');
+                                    sharedSidebar.classList.remove('hidden');
+                                    sharedSidebar.classList.add('flex');
+                                }
+                            }
                             if (me.vai_tro !== 'TENANT') {
                                 document.querySelectorAll('[data-role-tenant]').forEach(el => el.remove());
                                 document.querySelectorAll('[data-favorites]').forEach(el => el.remove());
