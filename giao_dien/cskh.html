@@ -1,0 +1,341 @@
+{% extends "co_ban.html" %}
+
+{% block title %}Chăm sóc khách hàng - Trọ Xanh{% endblock %}
+
+{% block content %}
+<section class="w-full flex-1 p-4 md:p-8">
+    <div class="mx-auto max-w-6xl">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Chăm sóc khách hàng</h1>
+                <p class="mt-1 text-sm text-slate-500">Gửi câu hỏi hoặc phản hồi trực tiếp cho quản trị viên.</p>
+            </div>
+            <button id="new-conversation-button" type="button"
+                class="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 font-semibold text-white hover:bg-brand-hover">
+                <span class="material-symbols-outlined">add_comment</span>
+                Tạo yêu cầu mới
+            </button>
+        </div>
+
+        <div class="grid min-h-[65vh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[300px_minmax(0,1fr)]">
+            <aside class="border-b border-slate-200 md:border-b-0 md:border-r">
+                <h2 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-700">Hội thoại của tôi</h2>
+                <div id="conversation-list" class="max-h-64 overflow-y-auto md:max-h-[65vh]"></div>
+            </aside>
+
+            <section class="flex min-h-[60vh] flex-col">
+                <div id="chat-empty" class="m-auto max-w-sm px-6 py-12 text-center text-slate-500">
+                    <span class="material-symbols-outlined text-5xl text-slate-300">support_agent</span>
+                    <p class="mt-3 font-medium">Chọn hội thoại hoặc tạo yêu cầu mới.</p>
+                    <p class="mt-1 text-sm">Tin nhắn mới sẽ tự cập nhật trong vài giây.</p>
+                </div>
+                <div id="chat-panel" class="hidden min-h-0 flex-1 flex-col">
+                    <header class="border-b border-slate-100 px-5 py-4">
+                        <h2 id="chat-title" class="font-bold text-slate-800"></h2>
+                        <p id="chat-updated" class="mt-1 text-xs text-slate-500"></p>
+                    </header>
+                    <div id="message-list" aria-live="polite" class="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 md:p-6"></div>
+                    <form id="message-form" class="border-t border-slate-100 p-4">
+                        <div class="flex items-end gap-2">
+                            <label class="sr-only" for="message-input">Nội dung tin nhắn</label>
+                            <textarea id="message-input" rows="2" maxlength="4000" placeholder="Nhập tin nhắn..."
+                                class="min-h-12 flex-1 resize-y rounded-xl border-slate-200 focus:border-brand focus:ring-brand"></textarea>
+                            <button type="submit" class="rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-hover" aria-label="Gửi tin nhắn">
+                                <span class="material-symbols-outlined">send</span>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <label class="cursor-pointer text-sm font-medium text-brand hover:underline">
+                                <span class="material-symbols-outlined mr-1 align-middle text-lg">attach_file</span>
+                                Đính kèm ảnh/PDF
+                                <input id="message-file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" class="hidden">
+                            </label>
+                            <span id="message-file-name" class="text-xs text-slate-500"></span>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+        <p id="chat-error" role="status" class="mt-3 hidden text-sm text-red-600"></p>
+    </div>
+</section>
+
+<div id="new-conversation-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 p-4">
+    <form id="new-conversation-form" class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+        <div class="mb-5 flex items-center justify-between">
+            <h2 class="text-lg font-bold text-slate-900">Tạo yêu cầu hỗ trợ</h2>
+            <button id="close-new-conversation" type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <label for="conversation-subject" class="mb-1 block text-sm font-medium text-slate-700">Tiêu đề</label>
+        <input id="conversation-subject" name="tieu_de" required minlength="3" maxlength="120"
+            class="mb-4 w-full rounded-xl border-slate-200 focus:border-brand focus:ring-brand">
+        <label for="first-message" class="mb-1 block text-sm font-medium text-slate-700">Nội dung</label>
+        <textarea id="first-message" name="noi_dung" rows="5" maxlength="4000"
+            class="w-full rounded-xl border-slate-200 focus:border-brand focus:ring-brand"></textarea>
+        <label class="mt-3 block cursor-pointer text-sm font-medium text-brand hover:underline">
+            <span class="material-symbols-outlined mr-1 align-middle text-lg">attach_file</span>
+            Đính kèm ảnh/PDF (tối đa 5 MB)
+            <input id="first-message-file" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" class="mt-2 block text-sm text-slate-600">
+        </label>
+        <p class="mt-2 text-xs text-slate-500">Có thể gửi nội dung, tệp đính kèm hoặc cả hai.</p>
+        <div class="mt-6 flex justify-end gap-2">
+            <button id="cancel-new-conversation" type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 font-medium text-slate-600 hover:bg-slate-50">Hủy</button>
+            <button type="submit" class="rounded-xl bg-brand px-4 py-2.5 font-semibold text-white hover:bg-brand-hover">Gửi yêu cầu</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const cskhToken = localStorage.getItem('access_token');
+    let cskhUserId = null;
+    let selectedConversationId = null;
+    let lastMessageId = 0;
+    let loadingMessages = false;
+    let loadingConversations = false;
+
+    function showChatError(message) {
+        const element = document.getElementById('chat-error');
+        element.textContent = message;
+        element.classList.remove('hidden');
+    }
+
+    function clearChatError() {
+        const element = document.getElementById('chat-error');
+        element.textContent = '';
+        element.classList.add('hidden');
+    }
+
+    async function sendSupportForm(url, formData) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + cskhToken },
+            body: formData
+        });
+        const data = await response.json().catch(() => null);
+        if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/dang-nhap';
+            throw new Error('Phiên đăng nhập đã hết hạn.');
+        }
+        if (!response.ok) {
+            const detail = data && data.detail;
+            throw new Error(typeof detail === 'string' ? detail : 'Không thể gửi tin nhắn.');
+        }
+        return data;
+    }
+
+    function fileLink(message) {
+        if (!message.tep_url) return null;
+        try {
+            const url = new URL(message.tep_url);
+            return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com'
+                ? url.href
+                : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function appendMessage(message) {
+        const mine = message.ma_nguoi_gui === cskhUserId;
+        const row = document.createElement('div');
+        row.className = `flex ${mine ? 'justify-end' : 'justify-start'}`;
+        const bubble = document.createElement('article');
+        bubble.className = `max-w-[85%] rounded-2xl px-4 py-3 shadow-sm ${mine ? 'bg-brand text-white' : 'border border-slate-200 bg-white text-slate-800'}`;
+
+        const byline = document.createElement('div');
+        byline.className = `mb-1 text-xs font-semibold ${mine ? 'text-sky-100' : 'text-brand'}`;
+        byline.textContent = mine ? 'Bạn' : 'Chăm sóc khách hàng';
+        bubble.append(byline);
+
+        if (message.noi_dung) {
+            const text = document.createElement('p');
+            text.className = 'whitespace-pre-wrap break-words text-sm';
+            text.textContent = message.noi_dung;
+            bubble.append(text);
+        }
+
+        const url = fileLink(message);
+        if (url) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = `mt-2 inline-flex items-center gap-1 text-sm underline ${mine ? 'text-white' : 'text-brand'}`;
+            link.textContent = message.ten_tep || 'Tệp đính kèm';
+            bubble.append(link);
+        }
+
+        const time = document.createElement('time');
+        time.className = `mt-2 block text-right text-[11px] ${mine ? 'text-sky-100' : 'text-slate-400'}`;
+        time.dateTime = message.ngay_tao;
+        time.textContent = new Date(message.ngay_tao).toLocaleString('vi-VN');
+        bubble.append(time);
+        row.append(bubble);
+        document.getElementById('message-list').append(row);
+    }
+
+    function renderConversationList(conversations) {
+        const list = document.getElementById('conversation-list');
+        list.replaceChildren();
+        if (!conversations.length) {
+            const empty = document.createElement('p');
+            empty.className = 'px-4 py-6 text-sm text-slate-500';
+            empty.textContent = 'Bạn chưa có yêu cầu hỗ trợ nào.';
+            list.append(empty);
+            return;
+        }
+        conversations.forEach(conversation => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 ${conversation.ma_cuoc_tro_chuyen === selectedConversationId ? 'bg-sky-50' : ''}`;
+            const title = document.createElement('span');
+            title.className = 'block truncate text-sm font-semibold text-slate-800';
+            title.textContent = conversation.tieu_de;
+            const snippet = document.createElement('span');
+            snippet.className = 'mt-1 block truncate text-xs text-slate-500';
+            snippet.textContent = conversation.tin_nhan_cuoi || 'Chưa có tin nhắn';
+            button.append(title, snippet);
+            button.addEventListener('click', () => selectConversation(conversation));
+            list.append(button);
+        });
+    }
+
+    async function loadConversations() {
+        if (loadingConversations) return;
+        loadingConversations = true;
+        try {
+            const conversations = await goiApi('/cskh/cuoc-tro-chuyen');
+            renderConversationList(conversations);
+            const current = conversations.find(item => item.ma_cuoc_tro_chuyen === selectedConversationId);
+            if (current) {
+                document.getElementById('chat-updated').textContent =
+                    'Cập nhật ' + new Date(current.ngay_cap_nhat).toLocaleString('vi-VN');
+            } else if (!selectedConversationId && conversations.length) {
+                await selectConversation(conversations[0]);
+            }
+        } catch (error) {
+            showChatError(error.message || 'Không thể tải hội thoại.');
+        } finally {
+            loadingConversations = false;
+        }
+    }
+
+    async function selectConversation(conversation) {
+        selectedConversationId = conversation.ma_cuoc_tro_chuyen;
+        lastMessageId = 0;
+        document.getElementById('chat-empty').classList.add('hidden');
+        const panel = document.getElementById('chat-panel');
+        panel.classList.remove('hidden');
+        panel.classList.add('flex');
+        document.getElementById('chat-title').textContent = conversation.tieu_de;
+        document.getElementById('message-list').replaceChildren();
+        await loadMessages(true);
+    }
+
+    async function loadMessages(initial = false) {
+        if (!selectedConversationId || loadingMessages) return;
+        loadingMessages = true;
+        try {
+            const query = initial ? '' : `?after_id=${lastMessageId}`;
+            const messages = await goiApi(
+                `/cskh/cuoc-tro-chuyen/${selectedConversationId}/tin-nhan${query}`
+            );
+            messages.forEach(appendMessage);
+            if (messages.length) {
+                lastMessageId = Math.max(lastMessageId, ...messages.map(item => item.ma_tin_nhan));
+                const list = document.getElementById('message-list');
+                list.scrollTop = list.scrollHeight;
+            }
+            clearChatError();
+        } catch (error) {
+            showChatError(error.message || 'Không thể tải tin nhắn.');
+        } finally {
+            loadingMessages = false;
+        }
+    }
+
+    document.getElementById('message-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!selectedConversationId) return;
+        const formData = new FormData();
+        formData.append('noi_dung', document.getElementById('message-input').value);
+        const file = document.getElementById('message-file').files[0];
+        if (file) formData.append('file', file);
+        try {
+            await sendSupportForm(
+                `/cskh/cuoc-tro-chuyen/${selectedConversationId}/tin-nhan`,
+                formData
+            );
+            document.getElementById('message-input').value = '';
+            document.getElementById('message-file').value = '';
+            document.getElementById('message-file-name').textContent = '';
+            await loadMessages();
+            await loadConversations();
+        } catch (error) {
+            showChatError(error.message || 'Không thể gửi tin nhắn.');
+        }
+    });
+
+    const modal = document.getElementById('new-conversation-modal');
+    function closeNewConversation() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+    document.getElementById('new-conversation-button').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    });
+    document.getElementById('close-new-conversation').addEventListener('click', closeNewConversation);
+    document.getElementById('cancel-new-conversation').addEventListener('click', closeNewConversation);
+    document.getElementById('message-file').addEventListener('change', event => {
+        document.getElementById('message-file-name').textContent =
+            event.target.files[0]?.name || '';
+    });
+    document.getElementById('new-conversation-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        if (!document.getElementById('first-message-file').files.length) {
+            formData.delete('file');
+        }
+        try {
+            const conversation = await sendSupportForm('/cskh/cuoc-tro-chuyen', formData);
+            form.reset();
+            closeNewConversation();
+            await loadConversations();
+            await selectConversation(conversation);
+        } catch (error) {
+            showChatError(error.message || 'Không thể tạo yêu cầu hỗ trợ.');
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!cskhToken) {
+            window.location.href = '/dang-nhap';
+            return;
+        }
+        try {
+            const user = await goiApi('/xac-thuc/toi');
+            if (!['TENANT', 'LANDLORD'].includes(user.vai_tro)) {
+                window.location.href = '/admin-cskh';
+                return;
+            }
+            cskhUserId = user.ma_nguoi_dung;
+            await loadConversations();
+            window.setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    loadMessages();
+                    loadConversations();
+                }
+            }, 5000);
+        } catch (error) {
+            showChatError(error.message || 'Không thể khởi tạo CSKH.');
+        }
+    });
+</script>
+{% endblock %}

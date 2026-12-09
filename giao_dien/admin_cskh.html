@@ -1,0 +1,275 @@
+{% extends "co_ban.html" %}
+
+{% block title %}Hỗ trợ khách hàng - Admin{% endblock %}
+
+{% block content %}
+<section class="w-full flex-1 p-4 md:p-8">
+    <div class="mx-auto max-w-7xl">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900">Hỗ trợ khách hàng</h1>
+            <p class="mt-1 text-sm text-slate-500">Tiếp nhận và phản hồi hội thoại của người dùng.</p>
+        </div>
+        <div class="grid min-h-[70vh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[340px_minmax(0,1fr)]">
+            <aside class="border-b border-slate-200 md:border-b-0 md:border-r">
+                <h2 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-700">Hội thoại</h2>
+                <div id="admin-conversation-list" class="max-h-64 overflow-y-auto md:max-h-[70vh]"></div>
+            </aside>
+            <section class="flex min-h-[60vh] flex-col">
+                <div id="admin-chat-empty" class="m-auto max-w-sm px-6 py-12 text-center text-slate-500">
+                    <span class="material-symbols-outlined text-5xl text-slate-300">support_agent</span>
+                    <p class="mt-3 font-medium">Chọn hội thoại để xem và phản hồi.</p>
+                </div>
+                <div id="admin-chat-panel" class="hidden min-h-0 flex-1 flex-col">
+                    <header class="border-b border-slate-100 px-5 py-4">
+                        <h2 id="admin-chat-title" class="font-bold text-slate-800"></h2>
+                        <p id="admin-chat-user" class="mt-1 text-xs text-slate-500"></p>
+                    </header>
+                    <div id="admin-message-list" aria-live="polite" class="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 md:p-6"></div>
+                    <form id="admin-message-form" class="border-t border-slate-100 p-4">
+                        <div class="flex items-end gap-2">
+                            <label class="sr-only" for="admin-message-input">Nội dung phản hồi</label>
+                            <textarea id="admin-message-input" rows="2" maxlength="4000" placeholder="Nhập phản hồi..."
+                                class="min-h-12 flex-1 resize-y rounded-xl border-slate-200 focus:border-brand focus:ring-brand"></textarea>
+                            <button type="submit" class="rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-hover" aria-label="Gửi phản hồi">
+                                <span class="material-symbols-outlined">send</span>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <label class="cursor-pointer text-sm font-medium text-brand hover:underline">
+                                <span class="material-symbols-outlined mr-1 align-middle text-lg">attach_file</span>
+                                Đính kèm ảnh/PDF
+                                <input id="admin-message-file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" class="hidden">
+                            </label>
+                            <span id="admin-message-file-name" class="text-xs text-slate-500"></span>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+        <p id="admin-chat-error" role="status" class="mt-3 hidden text-sm text-red-600"></p>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const adminCskhToken = localStorage.getItem('access_token');
+    let adminCskhId = null;
+    let activeConversationId = null;
+    let adminLastMessageId = 0;
+    let adminLoadingMessages = false;
+    let adminLoadingConversations = false;
+
+    function showAdminChatError(message) {
+        const element = document.getElementById('admin-chat-error');
+        element.textContent = message;
+        element.classList.remove('hidden');
+    }
+
+    async function sendAdminSupportForm(url, formData) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + adminCskhToken },
+            body: formData
+        });
+        const data = await response.json().catch(() => null);
+        if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/dang-nhap';
+            throw new Error('Phiên đăng nhập đã hết hạn.');
+        }
+        if (!response.ok) {
+            throw new Error(data && typeof data.detail === 'string'
+                ? data.detail
+                : 'Không thể gửi phản hồi.');
+        }
+        return data;
+    }
+
+    function adminFileLink(message) {
+        if (!message.tep_url) return null;
+        try {
+            const url = new URL(message.tep_url);
+            return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com'
+                ? url.href
+                : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function appendAdminMessage(message) {
+        const mine = message.ma_nguoi_gui === adminCskhId;
+        const row = document.createElement('div');
+        row.className = `flex ${mine ? 'justify-end' : 'justify-start'}`;
+        const bubble = document.createElement('article');
+        bubble.className = `max-w-[85%] rounded-2xl px-4 py-3 shadow-sm ${mine ? 'bg-brand text-white' : 'border border-slate-200 bg-white text-slate-800'}`;
+
+        const byline = document.createElement('div');
+        byline.className = `mb-1 text-xs font-semibold ${mine ? 'text-sky-100' : 'text-brand'}`;
+        byline.textContent = mine ? 'Bạn (Admin)' : `${message.ten_nguoi_gui} (${message.vai_tro_nguoi_gui})`;
+        bubble.append(byline);
+
+        if (message.noi_dung) {
+            const text = document.createElement('p');
+            text.className = 'whitespace-pre-wrap break-words text-sm';
+            text.textContent = message.noi_dung;
+            bubble.append(text);
+        }
+        const url = adminFileLink(message);
+        if (url) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = `mt-2 inline-flex items-center gap-1 text-sm underline ${mine ? 'text-white' : 'text-brand'}`;
+            link.textContent = message.ten_tep || 'Tệp đính kèm';
+            bubble.append(link);
+        }
+        const time = document.createElement('time');
+        time.className = `mt-2 block text-right text-[11px] ${mine ? 'text-sky-100' : 'text-slate-400'}`;
+        time.dateTime = message.ngay_tao;
+        time.textContent = new Date(message.ngay_tao).toLocaleString('vi-VN');
+        bubble.append(time);
+        row.append(bubble);
+        document.getElementById('admin-message-list').append(row);
+    }
+
+    function renderAdminConversationList(conversations) {
+        const list = document.getElementById('admin-conversation-list');
+        list.replaceChildren();
+        if (!conversations.length) {
+            const empty = document.createElement('p');
+            empty.className = 'px-4 py-6 text-sm text-slate-500';
+            empty.textContent = 'Chưa có yêu cầu hỗ trợ.';
+            list.append(empty);
+            return;
+        }
+        conversations.forEach(conversation => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 ${conversation.ma_cuoc_tro_chuyen === activeConversationId ? 'bg-sky-50' : ''}`;
+            const name = document.createElement('span');
+            name.className = 'block truncate text-xs font-semibold text-brand';
+            name.textContent = `${conversation.ten_nguoi_dung} · ${conversation.vai_tro_nguoi_dung}`;
+            const title = document.createElement('span');
+            title.className = 'mt-1 block truncate text-sm font-semibold text-slate-800';
+            title.textContent = conversation.tieu_de;
+            const snippet = document.createElement('span');
+            snippet.className = 'mt-1 block truncate text-xs text-slate-500';
+            snippet.textContent = conversation.tin_nhan_cuoi || 'Chưa có tin nhắn';
+            button.append(name, title, snippet);
+            button.addEventListener('click', () => selectAdminConversation(conversation));
+            list.append(button);
+        });
+    }
+
+    async function loadAdminConversations() {
+        if (adminLoadingConversations) return;
+        adminLoadingConversations = true;
+        try {
+            const conversations = await goiApi('/cskh/admin/cuoc-tro-chuyen');
+            renderAdminConversationList(conversations);
+            if (!activeConversationId && conversations.length) {
+                await selectAdminConversation(conversations[0]);
+            } else {
+                const current = conversations.find(item => item.ma_cuoc_tro_chuyen === activeConversationId);
+                if (current) {
+                    document.getElementById('admin-chat-user').textContent =
+                        `${current.ten_nguoi_dung} · ${current.email_nguoi_dung} · ${current.vai_tro_nguoi_dung}`;
+                }
+            }
+        } catch (error) {
+            showAdminChatError(error.message || 'Không thể tải danh sách hội thoại.');
+        } finally {
+            adminLoadingConversations = false;
+        }
+    }
+
+    async function selectAdminConversation(conversation) {
+        activeConversationId = conversation.ma_cuoc_tro_chuyen;
+        adminLastMessageId = 0;
+        document.getElementById('admin-chat-empty').classList.add('hidden');
+        const panel = document.getElementById('admin-chat-panel');
+        panel.classList.remove('hidden');
+        panel.classList.add('flex');
+        document.getElementById('admin-chat-title').textContent = conversation.tieu_de;
+        document.getElementById('admin-chat-user').textContent =
+            `${conversation.ten_nguoi_dung} · ${conversation.email_nguoi_dung} · ${conversation.vai_tro_nguoi_dung}`;
+        document.getElementById('admin-message-list').replaceChildren();
+        await loadAdminMessages(true);
+    }
+
+    async function loadAdminMessages(initial = false) {
+        if (!activeConversationId || adminLoadingMessages) return;
+        adminLoadingMessages = true;
+        try {
+            const query = initial ? '' : `?after_id=${adminLastMessageId}`;
+            const messages = await goiApi(
+                `/cskh/cuoc-tro-chuyen/${activeConversationId}/tin-nhan${query}`
+            );
+            messages.forEach(appendAdminMessage);
+            if (messages.length) {
+                adminLastMessageId = Math.max(adminLastMessageId, ...messages.map(item => item.ma_tin_nhan));
+                const list = document.getElementById('admin-message-list');
+                list.scrollTop = list.scrollHeight;
+            }
+        } catch (error) {
+            showAdminChatError(error.message || 'Không thể tải tin nhắn.');
+        } finally {
+            adminLoadingMessages = false;
+        }
+    }
+
+    document.getElementById('admin-message-file').addEventListener('change', event => {
+        document.getElementById('admin-message-file-name').textContent =
+            event.target.files[0]?.name || '';
+    });
+
+    document.getElementById('admin-message-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!activeConversationId) return;
+        const formData = new FormData();
+        formData.append('noi_dung', document.getElementById('admin-message-input').value);
+        const file = document.getElementById('admin-message-file').files[0];
+        if (file) formData.append('file', file);
+        try {
+            await sendAdminSupportForm(
+                `/cskh/cuoc-tro-chuyen/${activeConversationId}/tin-nhan`,
+                formData
+            );
+            document.getElementById('admin-message-input').value = '';
+            document.getElementById('admin-message-file').value = '';
+            document.getElementById('admin-message-file-name').textContent = '';
+            await loadAdminMessages();
+            await loadAdminConversations();
+        } catch (error) {
+            showAdminChatError(error.message || 'Không thể gửi phản hồi.');
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!adminCskhToken) {
+            window.location.href = '/dang-nhap';
+            return;
+        }
+        try {
+            const user = await goiApi('/xac-thuc/toi');
+            if (user.vai_tro !== 'ADMIN') {
+                window.location.href = '/dashboard';
+                return;
+            }
+            adminCskhId = user.ma_nguoi_dung;
+            await loadAdminConversations();
+            window.setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    loadAdminMessages();
+                    loadAdminConversations();
+                }
+            }, 5000);
+        } catch (error) {
+            showAdminChatError(error.message || 'Không thể khởi tạo hộp thư CSKH.');
+        }
+    });
+</script>
+{% endblock %}

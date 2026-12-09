@@ -425,6 +425,7 @@ class TestTenantWorkflowSchemas(unittest.TestCase):
         with self.assertRaises(ValidationError):
             CapNhatNguoiDungYeuCau(
                 ho_ten="Nguyen Van A",
+                email="nguoi.ten@example.com",
                 so_dien_thoai="+84912345678",
             )
 

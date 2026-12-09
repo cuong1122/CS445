@@ -396,3 +396,57 @@ class TienIchPhong(CoSoMoHinh):
         ForeignKey("danh_muc.ma_danh_muc", ondelete="CASCADE"),
         primary_key=True,
     )
+
+
+class CuocTroChuyenCSKH(CoSoMoHinh):
+    __tablename__ = "cskh_cuoc_tro_chuyen"
+
+    ma_cuoc_tro_chuyen: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_nguoi_dung: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("nguoi_dung.ma_nguoi_dung"), nullable=False
+    )
+    tieu_de: Mapped[str] = mapped_column(String(120), nullable=False)
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    ngay_cap_nhat: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_cskh_cuoc_tro_chuyen_nguoi_dung", "ma_nguoi_dung"),
+        Index("idx_cskh_cuoc_tro_chuyen_cap_nhat", "ngay_cap_nhat"),
+    )
+
+
+class TinNhanCSKH(CoSoMoHinh):
+    __tablename__ = "cskh_tin_nhan"
+
+    ma_tin_nhan: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_cuoc_tro_chuyen: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("cskh_cuoc_tro_chuyen.ma_cuoc_tro_chuyen", ondelete="CASCADE"),
+        nullable=False,
+    )
+    ma_nguoi_gui: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("nguoi_dung.ma_nguoi_dung"), nullable=False
+    )
+    vai_tro_nguoi_gui: Mapped[VaiTro] = mapped_column(
+        SQLEnum(VaiTro, name="vai_tro_enum"), nullable=False
+    )
+    noi_dung: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    tep_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    ten_tep: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    loai_tep: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    kich_thuoc_tep: Mapped[int | None] = mapped_column(nullable=True)
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_cskh_tin_nhan_cuoc_tro_chuyen", "ma_cuoc_tro_chuyen", "ma_tin_nhan"),
+    )

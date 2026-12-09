@@ -21,6 +21,13 @@ class AnhCloudinary:
     public_id: str
 
 
+@dataclass(frozen=True)
+class TepCloudinary:
+    url: str
+    public_id: str
+    resource_type: str
+
+
 def _cau_hinh_cloudinary() -> None:
     cloudinary_url = cau_hinh.cloudinary_url
     if not cloudinary_url:
@@ -64,6 +71,55 @@ async def tai_anh_len_cloudinary(noi_dung: bytes, thu_muc: str) -> AnhCloudinary
             status_code=502, detail="Cloudinary không trả về thông tin ảnh hợp lệ."
         )
     return AnhCloudinary(url=url, public_id=public_id)
+
+
+async def tai_tep_len_cloudinary(
+    noi_dung: bytes, thu_muc: str, ten_tep: str
+) -> TepCloudinary:
+    _cau_hinh_cloudinary()
+    try:
+        ket_qua = await run_in_threadpool(
+            cloudinary.uploader.upload,
+            BytesIO(noi_dung),
+            folder=thu_muc,
+            resource_type="auto",
+            filename_override=ten_tep,
+        )
+    except (CloudinaryError, RequestException) as exc:
+        raise HTTPException(
+            status_code=502, detail="Không thể tải tệp lên Cloudinary."
+        ) from exc
+
+    url = ket_qua.get("secure_url")
+    public_id = ket_qua.get("public_id")
+    resource_type = ket_qua.get("resource_type")
+    if (
+        not isinstance(url, str)
+        or not isinstance(public_id, str)
+        or resource_type not in {"image", "raw"}
+    ):
+        raise HTTPException(
+            status_code=502, detail="Cloudinary không trả về thông tin tệp hợp lệ."
+        )
+    return TepCloudinary(
+        url=url, public_id=public_id, resource_type=resource_type
+    )
+
+
+async def xoa_tep_cloudinary(tep: TepCloudinary) -> None:
+    _cau_hinh_cloudinary()
+    try:
+        await run_in_threadpool(
+            cloudinary.uploader.destroy,
+            tep.public_id,
+            resource_type=tep.resource_type,
+            invalidate=True,
+        )
+    except (CloudinaryError, RequestException):
+        logger.exception(
+            "Không thể dọn tệp Cloudinary sau khi cập nhật database: %s",
+            tep.public_id,
+        )
 
 
 async def xoa_anh_cloudinary(public_ids: list[str]) -> None:

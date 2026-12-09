@@ -59,10 +59,34 @@
         #shared-sidebar {
             width: 16rem;
             flex: 0 0 16rem;
-            position: sticky;
+            position: fixed;
+            left: 0;
             top: 5rem;
-            height: calc(100vh - 5rem);
+            bottom: 0;
+            z-index: 40;
             transition: width 200ms ease, flex-basis 200ms ease;
+        }
+
+        #app-layout {
+            transition: padding-left 200ms ease;
+        }
+
+        #app-layout.sidebar-visible {
+            padding-left: 16rem;
+        }
+
+        #app-layout.sidebar-visible.sidebar-collapsed {
+            padding-left: 5rem;
+        }
+
+        #app-layout.sidebar-visible ~ footer {
+            width: calc(100% - 16rem);
+            margin-left: 16rem;
+        }
+
+        #app-layout.sidebar-visible.sidebar-collapsed ~ footer {
+            width: calc(100% - 5rem);
+            margin-left: 5rem;
         }
 
         #shared-sidebar[data-collapsed="true"] {
@@ -94,6 +118,50 @@
             justify-content: center;
             padding-left: 0.5rem;
             padding-right: 0.5rem;
+        }
+
+        @media (max-width: 767px) {
+            #shared-sidebar {
+                width: 3.5rem;
+                flex-basis: 3.5rem;
+            }
+
+            #app-layout.sidebar-visible {
+                padding-left: 3.5rem;
+            }
+
+            #app-layout.sidebar-visible.sidebar-collapsed {
+                padding-left: 5rem;
+            }
+
+            #app-layout.sidebar-visible ~ footer {
+                width: calc(100% - 3.5rem);
+                margin-left: 3.5rem;
+            }
+
+            #app-layout.sidebar-visible.sidebar-collapsed ~ footer {
+                width: calc(100% - 5rem);
+                margin-left: 5rem;
+            }
+
+            #shared-sidebar .shared-sidebar-title,
+            #shared-sidebar .shared-menu-label,
+            #shared-sidebar .shared-sidebar-toggle {
+                display: none;
+            }
+
+            #shared-sidebar .shared-sidebar-header {
+                justify-content: center;
+                padding-left: 0.25rem;
+                padding-right: 0.25rem;
+            }
+
+            #shared-sidebar .shared-menu-item {
+                justify-content: center;
+                gap: 0;
+                padding-left: 0.5rem;
+                padding-right: 0.5rem;
+            }
         }
     </style>
     {% block extra_css %}{% endblock %}
@@ -157,6 +225,7 @@
     </header>
     {% endblock %}
 
+    <div id="app-layout" class="flex flex-1 min-h-0 w-full">
     {% block shared_sidebar %}
     <aside id="shared-sidebar" data-collapsed="false" aria-label="Điều hướng chức năng"
         class="hidden shrink-0 flex-col border-r border-slate-200 bg-white shadow-sm">
@@ -193,6 +262,9 @@
                 <a href="/phan-hoi-cua-toi" aria-label="Báo sự cố" title="Báo sự cố" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
                     <span aria-hidden="true" class="material-symbols-outlined text-[20px]">build</span><span class="shared-menu-label">Báo sự cố</span>
                 </a>
+                <a href="/cskh" aria-label="Chăm sóc khách hàng" title="Chăm sóc khách hàng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">support_agent</span><span class="shared-menu-label">Chăm sóc khách hàng</span>
+                </a>
             </div>
 
             <div id="shared-menu-landlord" class="hidden space-y-1">
@@ -210,6 +282,9 @@
                 </a>
                 <a href="/quan-ly-phan-hoi" aria-label="Phản hồi sự cố" title="Phản hồi sự cố" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
                     <span aria-hidden="true" class="material-symbols-outlined text-[20px]">build</span><span class="shared-menu-label">Phản hồi sự cố</span>
+                </a>
+                <a href="/cskh" aria-label="Chăm sóc khách hàng" title="Chăm sóc khách hàng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">support_agent</span><span class="shared-menu-label">Chăm sóc khách hàng</span>
                 </a>
             </div>
 
@@ -232,13 +307,15 @@
                 <a href="/admin-quan-ly-danh-gia" aria-label="Quản lý đánh giá" title="Quản lý đánh giá" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
                     <span aria-hidden="true" class="material-symbols-outlined text-[20px]">star</span><span class="shared-menu-label">Quản lý đánh giá</span>
                 </a>
+                <a href="/admin-cskh" aria-label="Hỗ trợ khách hàng" title="Hỗ trợ khách hàng" class="shared-menu-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 transition-colors hover:bg-brand-light hover:text-brand">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">support_agent</span><span class="shared-menu-label">Hỗ trợ khách hàng</span>
+                </a>
             </div>
         </nav>
     </aside>
     {% endblock %}
 
     <!-- NỘI DUNG CHÍNH -->
-    <div class="flex flex-1 min-h-0 w-full">
     <main id="page-content" class="min-w-0 flex-1 flex flex-col relative">
         {% block content %}{% endblock %}
     </main>
@@ -266,6 +343,7 @@
         const sharedSidebar = document.getElementById('shared-sidebar');
         const sharedSidebarToggle = document.getElementById('shared-sidebar-toggle');
         const sharedSidebarToggleIcon = document.getElementById('shared-sidebar-toggle-icon');
+        const appLayout = document.getElementById('app-layout');
 
         function setMainNavigationCollapsed(collapsed, persist = true) {
             mainNavigation.dataset.collapsed = String(collapsed);
@@ -295,6 +373,7 @@
 
         function setSharedSidebarCollapsed(collapsed, persist = true) {
             sharedSidebar.dataset.collapsed = String(collapsed);
+            appLayout.classList.toggle('sidebar-collapsed', collapsed);
             sharedSidebarToggleIcon.textContent = collapsed ? 'menu' : 'menu_open';
             sharedSidebarToggle.setAttribute('aria-expanded', String(!collapsed));
             sharedSidebarToggle.setAttribute(
@@ -343,6 +422,7 @@
                                     roleMenu.classList.remove('hidden');
                                     sharedSidebar.classList.remove('hidden');
                                     sharedSidebar.classList.add('flex');
+                                    appLayout.classList.add('sidebar-visible');
                                 }
                             }
                             if (me.vai_tro !== 'TENANT') {
@@ -368,9 +448,8 @@
                         console.error('Không thể kiểm tra vai trò người dùng', error);
                         document.querySelectorAll('[data-role-tenant]').forEach(el => el.remove());
                     }
-                    // Nếu có token -> Hiển thị Dashboard & Avatar
+                    // Nếu có token -> Hiển thị hồ sơ và nút đăng xuất
                     userActions.innerHTML = `
-                        <a href="/dashboard" class="text-sm font-semibold text-brand hover:bg-brand-light px-4 py-2 rounded-lg transition-colors">Dashboard</a>
                         <a href="/ho-so-ca-nhan" class="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center shadow-sm hover:opacity-90 transition">
                             <span class="material-symbols-outlined text-[20px]">person</span>
                         </a>

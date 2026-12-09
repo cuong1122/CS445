@@ -108,7 +108,7 @@ class DangKyYeuCau(BaseModel):
     mat_khau: str = Field(min_length=6, max_length=128)
     xac_nhan_mat_khau: str = Field(min_length=6, max_length=128)
     ho_ten: str = Field(min_length=1, max_length=100)
-    email: EmailStr
+    email: EmailStr = Field(max_length=100)
     so_dien_thoai: str = Field(min_length=10, max_length=10)
     vai_tro: VaiTro  # chỉ chấp nhận TENANT hoặc LANDLORD
     so_cccd: str | None = Field(default=None, max_length=20)
@@ -375,8 +375,8 @@ class ChiPhiPhanHoi(BaseModel):
 
 class CapNhatNguoiDungYeuCau(BaseModel):
     ho_ten: str = Field(min_length=1, max_length=100)
+    email: EmailStr = Field(max_length=100)
     so_dien_thoai: str = Field(min_length=10, max_length=10)
-    # Email và tên đăng nhập thường không cho đổi để tránh rắc rối, chỉ cho đổi tên và SĐT
 
     @field_validator("so_dien_thoai")
     @classmethod
@@ -467,3 +467,41 @@ class DanhMucPhanHoi(BaseModel):
     ten: str
     loai: LoaiDanhMuc
     dang_su_dung: bool
+
+
+class TaoCuocTroChuyenCSKH(BaseModel):
+    tieu_de: str = Field(min_length=3, max_length=120)
+
+    @field_validator("tieu_de")
+    @classmethod
+    def kiem_tra_tieu_de_cskh(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if len(value) < 3:
+            raise ValueError("Tiêu đề cần có ít nhất 3 ký tự.")
+        return value
+
+
+class CuocTroChuyenCSKHPhanHoi(BaseModel):
+    ma_cuoc_tro_chuyen: int
+    ma_nguoi_dung: int
+    ten_nguoi_dung: str | None = None
+    email_nguoi_dung: str | None = None
+    vai_tro_nguoi_dung: VaiTro | None = None
+    tieu_de: str
+    tin_nhan_cuoi: str | None = None
+    ngay_tao: datetime
+    ngay_cap_nhat: datetime
+
+
+class TinNhanCSKHPhanHoi(BaseModel):
+    ma_tin_nhan: int
+    ma_cuoc_tro_chuyen: int
+    ma_nguoi_gui: int
+    ten_nguoi_gui: str
+    vai_tro_nguoi_gui: VaiTro
+    noi_dung: str
+    tep_url: str | None = None
+    ten_tep: str | None = None
+    loai_tep: str | None = None
+    kich_thuoc_tep: int | None = None
+    ngay_tao: datetime

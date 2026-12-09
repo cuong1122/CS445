@@ -18,6 +18,7 @@ from ung_dung.api.tuyen.yeu_thich import router as router_yeu_thich
 from ung_dung.api.tuyen.danh_gia import router as router_danh_gia
 from ung_dung.api.tuyen.thong_ke import router as router_thong_ke
 from ung_dung.api.tuyen.phan_hoi import router as router_phan_hoi
+from ung_dung.api.tuyen.cskh import router as router_cskh
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -146,6 +147,59 @@ async def lifespan(app: FastAPI):
                     "ON phan_hoi_phong (trang_thai, ngay_tao);"
                 )
             )
+            await conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS cskh_cuoc_tro_chuyen (
+                        ma_cuoc_tro_chuyen BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                        ma_nguoi_dung BIGINT NOT NULL
+                            REFERENCES nguoi_dung(ma_nguoi_dung),
+                        tieu_de VARCHAR(120) NOT NULL,
+                        ngay_tao TIMESTAMP NOT NULL DEFAULT now(),
+                        ngay_cap_nhat TIMESTAMP NOT NULL DEFAULT now()
+                    );
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS cskh_tin_nhan (
+                        ma_tin_nhan BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                        ma_cuoc_tro_chuyen BIGINT NOT NULL
+                            REFERENCES cskh_cuoc_tro_chuyen(ma_cuoc_tro_chuyen)
+                            ON DELETE CASCADE,
+                        ma_nguoi_gui BIGINT NOT NULL
+                            REFERENCES nguoi_dung(ma_nguoi_dung),
+                        vai_tro_nguoi_gui vai_tro_enum NOT NULL,
+                        noi_dung TEXT NOT NULL DEFAULT '',
+                        tep_url VARCHAR(1024),
+                        ten_tep VARCHAR(255),
+                        loai_tep VARCHAR(100),
+                        kich_thuoc_tep INTEGER,
+                        ngay_tao TIMESTAMP NOT NULL DEFAULT now()
+                    );
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_cskh_cuoc_tro_chuyen_nguoi_dung "
+                    "ON cskh_cuoc_tro_chuyen (ma_nguoi_dung);"
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_cskh_cuoc_tro_chuyen_cap_nhat "
+                    "ON cskh_cuoc_tro_chuyen (ngay_cap_nhat);"
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_cskh_tin_nhan_cuoc_tro_chuyen "
+                    "ON cskh_tin_nhan (ma_cuoc_tro_chuyen, ma_tin_nhan);"
+                )
+            )
         async with PhienLamViec() as phien:
             await dong_bo_khu_vuc_da_nang(phien)
     except Exception as exc:
@@ -178,6 +232,7 @@ ung_dung.include_router(router_hop_dong)
 ung_dung.include_router(router_danh_gia)
 ung_dung.include_router(router_thong_ke)
 ung_dung.include_router(router_phan_hoi)
+ung_dung.include_router(router_cskh)
 
 # --- CÁC ROUTE GIAO DIỆN ---
 
@@ -353,4 +408,16 @@ async def view_quan_ly_tai_khoan(request: Request):
 async def view_quan_ly_phan_hoi(request: Request):
     return giao_dien.TemplateResponse(
         request=request, name="quan_ly_phan_hoi.html", context={}
+    )
+
+
+@ung_dung.get("/cskh", response_class=HTMLResponse)
+async def view_cskh(request: Request):
+    return giao_dien.TemplateResponse(request=request, name="cskh.html", context={})
+
+
+@ung_dung.get("/admin-cskh", response_class=HTMLResponse)
+async def view_admin_cskh(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="admin_cskh.html", context={}
     )

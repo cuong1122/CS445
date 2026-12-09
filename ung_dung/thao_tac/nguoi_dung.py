@@ -63,15 +63,30 @@ async def tao_nguoi_dung_moi(phien: AsyncSession, du_lieu: DangKyYeuCau) -> Nguo
 
 
 async def cap_nhat_thong_tin(
-    phien: AsyncSession, ma_nguoi_dung: int, ho_ten: str, so_dien_thoai: str
+    phien: AsyncSession,
+    ma_nguoi_dung: int,
+    ho_ten: str,
+    so_dien_thoai: str,
+    email: str,
 ) -> NguoiDung | None:
     ket_qua = await phien.execute(
         select(NguoiDung).where(NguoiDung.ma_nguoi_dung == ma_nguoi_dung)
     )
     nguoi_dung = ket_qua.scalar_one_or_none()
     if nguoi_dung:
+        if email != nguoi_dung.email:
+            email_trung = await phien.execute(
+                select(NguoiDung.ma_nguoi_dung).where(
+                    NguoiDung.email == email,
+                    NguoiDung.ma_nguoi_dung != ma_nguoi_dung,
+                )
+            )
+            if email_trung.scalar_one_or_none() is not None:
+                raise ValueError("Email này đã được tài khoản khác sử dụng.")
+
         nguoi_dung.ho_ten = ho_ten
         nguoi_dung.so_dien_thoai = so_dien_thoai
+        nguoi_dung.email = email
         await phien.commit()
         await phien.refresh(nguoi_dung)
     return nguoi_dung

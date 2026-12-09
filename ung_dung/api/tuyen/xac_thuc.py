@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from ung_dung.api.phu_thuoc import lay_nguoi_dung_hien_tai
 from ung_dung.co_so_du_lieu.ket_noi import lay_phien_csdl
@@ -106,9 +107,23 @@ async def cap_nhat_ho_so(
     phien: AsyncSession = Depends(lay_phien_csdl),
     nguoi_dung: NguoiDung = Depends(lay_nguoi_dung_hien_tai),
 ):
-    return await cap_nhat_thong_tin(
-        phien, nguoi_dung.ma_nguoi_dung, du_lieu.ho_ten, du_lieu.so_dien_thoai
-    )
+    try:
+        return await cap_nhat_thong_tin(
+            phien,
+            nguoi_dung.ma_nguoi_dung,
+            du_lieu.ho_ten,
+            du_lieu.so_dien_thoai,
+            du_lieu.email,
+        )
+    except ValueError as exc:
+        await phien.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        await phien.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Email hoặc số điện thoại đã được tài khoản khác sử dụng.",
+        ) from exc
 
 
 @router.post("/upload-avatar", response_model=NguoiDungPhanHoi)
