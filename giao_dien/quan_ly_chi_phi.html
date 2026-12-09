@@ -28,8 +28,10 @@
         <form id="form-chi-phi" onsubmit="taoHoaDon(event)" class="space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mã Hợp Đồng <span class="text-red-500">*</span></label>
-                    <input type="number" id="cp-ma-hd" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hợp đồng đang hiệu lực <span class="text-red-500">*</span></label>
+                    <select id="cp-ma-hd" required onchange="chonHopDong()" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <option value="">Đang tải hợp đồng...</option>
+                    </select>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tháng tính phí (Chọn ngày mùng 1) <span class="text-red-500">*</span></label>
@@ -37,19 +39,19 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tiền phòng (VNĐ) <span class="text-red-500">*</span></label>
-                    <input type="number" id="cp-tien-phong" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <input type="number" id="cp-tien-phong" min="0" step="1" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg py-2.5 px-3 text-sm text-slate-600 cursor-not-allowed">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tiền điện (VNĐ)</label>
-                    <input type="number" id="cp-tien-dien" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <input type="number" id="cp-tien-dien" value="0" min="0" max="999999999999" step="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tiền nước (VNĐ)</label>
-                    <input type="number" id="cp-tien-nuoc" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <input type="number" id="cp-tien-nuoc" value="0" min="0" max="999999999999" step="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Phí khác (VNĐ)</label>
-                    <input type="number" id="cp-phi-khac" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    <input type="number" id="cp-phi-khac" value="0" min="0" max="999999999999" step="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                 </div>
             </div>
             <div class="pt-2 flex justify-end">
@@ -108,7 +110,42 @@
     const token = localStorage.getItem('access_token');
     if (!token) window.location.href = '/dang-nhap';
 
-    document.addEventListener("DOMContentLoaded", taiDanhSach);
+    let danhSachHopDongActive = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        await taiHopDongActive();
+        await taiDanhSach();
+    });
+
+    async function taiHopDongActive() {
+        try {
+            const res = await fetch('/hop-dong/chu-tro', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) throw new Error('Không thể tải hợp đồng');
+            const data = await res.json();
+            danhSachHopDongActive = data.filter(hd => hd.trang_thai === 'ACTIVE');
+            const select = document.getElementById('cp-ma-hd');
+            if (danhSachHopDongActive.length === 0) {
+                select.innerHTML = '<option value="">Không có hợp đồng đang hiệu lực</option>';
+                return;
+            }
+            select.innerHTML = danhSachHopDongActive.map(hd =>
+                `<option value="${hd.ma_hop_dong}">HĐ #${hd.ma_hop_dong} - Phòng #${hd.ma_phong} - Khách #${hd.ma_nguoi_thue}</option>`
+            ).join('');
+            chonHopDong();
+        } catch (error) {
+            document.getElementById('cp-ma-hd').innerHTML =
+                '<option value="">Không thể tải hợp đồng</option>';
+        }
+    }
+
+    function chonHopDong() {
+        const id = parseInt(document.getElementById('cp-ma-hd').value);
+        const hopDong = danhSachHopDongActive.find(hd => hd.ma_hop_dong === id);
+        document.getElementById('cp-tien-phong').value =
+            hopDong ? hopDong.gia_thue_chot : '';
+    }
 
     // Logic chuyển Tab
     function doiTab(tabId, btn) {
@@ -134,7 +171,6 @@
         const duLieu = {
             ma_hop_dong: parseInt(document.getElementById('cp-ma-hd').value),
             thang_tinh_phi: document.getElementById('cp-thang').value,
-            tien_phong: parseFloat(document.getElementById('cp-tien-phong').value),
             tien_dien: parseFloat(document.getElementById('cp-tien-dien').value || 0),
             tien_nuoc: parseFloat(document.getElementById('cp-tien-nuoc').value || 0),
             phi_khac: parseFloat(document.getElementById('cp-phi-khac').value || 0),
@@ -214,12 +250,20 @@
         tbody.innerHTML = '';
         data.forEach(cp => {
             const format = (num) => new Intl.NumberFormat('vi-VN').format(num);
-            const trangThai = cp.ngay_thanh_toan 
-                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã thu</span>`
-                : `<div class="flex items-center justify-end gap-3">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Chưa thu</span>
-                    <button onclick="xacNhanThuTien(${cp.ma_chi_phi})" class="bg-brand text-white text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-brand-hover transition">Thu tiền</button>
-                   </div>`;
+            let trangThai;
+            if (cp.trang_thai_thanh_toan === 'PAID') {
+                trangThai = `<div class="flex items-center justify-end gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã thanh toán</span>
+                    <button onclick="hoanTacThanhToan(${cp.ma_chi_phi})" class="text-xs text-slate-500 hover:text-red-600">Mở lại</button>
+                </div>`;
+            } else if (cp.trang_thai_thanh_toan === 'PENDING_CONFIRMATION') {
+                trangThai = `<div class="flex items-center justify-end gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Chờ xác nhận</span>
+                    <button onclick="xacNhanThuTien(${cp.ma_chi_phi})" class="bg-brand text-white text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-brand-hover transition">Xác nhận</button>
+                </div>`;
+            } else {
+                trangThai = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Chưa thanh toán</span>`;
+            }
             
             tbody.innerHTML += `
                 <tr class="hover:bg-slate-50/50 transition">
@@ -256,6 +300,32 @@
                 taiDanhSach(); // Load lại bảng
             } else {
                 thongBao('error', 'Có lỗi xảy ra khi thu tiền!');
+            }
+        } catch (error) {
+            thongBao('error', 'Lỗi kết nối server!');
+        }
+    }
+
+    async function hoanTacThanhToan(maChiPhi) {
+        const dongY = await xacNhanHanhDong(
+            'Mở lại hóa đơn?',
+            'Hóa đơn sẽ chuyển về trạng thái chưa thanh toán.',
+            'Mở lại',
+            true
+        );
+        if (!dongY) return;
+
+        try {
+            const res = await fetch(`/chi-phi/${maChiPhi}/hoan-tac-thanh-toan`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) {
+                thongBao('success', 'Đã mở lại hóa đơn!');
+                taiDanhSach();
+            } else {
+                const err = await res.json();
+                thongBao('error', err.detail || 'Không thể mở lại hóa đơn');
             }
         } catch (error) {
             thongBao('error', 'Lỗi kết nối server!');

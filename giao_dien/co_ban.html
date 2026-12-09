@@ -40,6 +40,21 @@
         ::-webkit-scrollbar {
             display: none;
         }
+
+        #main-navigation[data-collapsed="true"] {
+            gap: 0.5rem;
+        }
+
+        #main-navigation[data-collapsed="true"] .main-nav-link {
+            width: 2.5rem;
+            height: 2.5rem;
+            justify-content: center;
+            padding: 0;
+        }
+
+        #main-navigation[data-collapsed="true"] .nav-label {
+            display: none;
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -51,7 +66,7 @@
     <header class="w-full bg-white border-b border-slate-100 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
             <!-- Logo -->
-            <a href="/tim-phong" class="flex items-center gap-3 cursor-pointer">
+            <a id="logo-trang-chu" href="/tim-phong" class="flex items-center gap-3 cursor-pointer">
                 <div class="w-11 h-11 bg-brand rounded-xl flex items-center justify-center text-white shadow-sm">
                     <span class="material-symbols-outlined text-[24px]">home_work</span>
                 </div>
@@ -62,14 +77,37 @@
             </a>
 
             <!-- Menu (Có thể ẩn/hiện tùy trang) -->
-            <nav class="hidden md:flex items-center gap-8 text-[15px] font-medium text-slate-700">
-                <a href="/phong-yeu-thich" class="hover:text-brand transition-colors">Phòng yêu thích</a>
-                <a href="/tim-phong" class="hover:text-brand transition-colors">Trang chủ</a>
-                <a href="/tim-phong" class="hover:text-brand transition-colors">Tìm phòng trọ</a>
-                <a href="/lich-hen-cua-toi" class="hover:text-brand transition-colors">Lịch hẹn</a>
-                <a href="/hop-dong-cua-toi" class="hover:text-brand transition-colors">Hợp đồng</a>
-                <a href="/hoa-don-cua-toi" class="hover:text-brand transition-colors">Hóa đơn</a>
+            <nav id="main-navigation" data-collapsed="false" class="hidden md:flex items-center gap-4 text-sm font-medium text-slate-700">
+                <a data-favorites aria-label="Phòng yêu thích" title="Phòng yêu thích" href="/phong-yeu-thich" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">favorite</span><span class="nav-label">Phòng yêu thích</span>
+                </a>
+                <a id="menu-trang-chu" aria-label="Trang chủ" title="Trang chủ" href="/tim-phong" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">home</span><span class="nav-label">Trang chủ</span>
+                </a>
+                <a id="menu-tim-phong" aria-label="Tìm phòng trọ" title="Tìm phòng trọ" href="/tim-phong" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">search</span><span class="nav-label">Tìm phòng trọ</span>
+                </a>
+                <a data-role-tenant aria-label="Phòng đang thuê" title="Phòng đang thuê" href="/phong-cua-toi" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">home_work</span><span class="nav-label">Phòng đang thuê</span>
+                </a>
+                <a data-role-tenant aria-label="Lịch hẹn" title="Lịch hẹn" href="/lich-hen-cua-toi" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">calendar_month</span><span class="nav-label">Lịch hẹn</span>
+                </a>
+                <a data-role-tenant aria-label="Hợp đồng" title="Hợp đồng" href="/hop-dong-cua-toi" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">contract</span><span class="nav-label">Hợp đồng</span>
+                </a>
+                <a data-role-tenant aria-label="Hóa đơn" title="Hóa đơn" href="/hoa-don-cua-toi" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">receipt</span><span class="nav-label">Hóa đơn</span>
+                </a>
+                <a data-role-tenant aria-label="Báo sự cố" title="Báo sự cố" href="/phan-hoi-cua-toi" class="main-nav-link flex items-center gap-2 rounded-lg px-2 py-2 hover:text-brand transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">build</span><span class="nav-label">Báo sự cố</span>
+                </a>
             </nav>
+            <button id="main-navigation-toggle" type="button" aria-controls="main-navigation" aria-expanded="true"
+                aria-label="Thu gọn thanh điều hướng" title="Thu gọn thanh điều hướng"
+                class="hidden md:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand">
+                <span id="main-navigation-toggle-icon" aria-hidden="true" class="material-symbols-outlined">menu_open</span>
+            </button>
 
             <!-- User Actions (Được JS cập nhật dựa trên trạng thái đăng nhập) -->
             <div id="user-actions" class="flex items-center gap-3">
@@ -100,22 +138,87 @@
     <!-- SCRIPT CHUNG -->
     <script>
 
+        const mainNavigation = document.getElementById('main-navigation');
+        const mainNavigationToggle = document.getElementById('main-navigation-toggle');
+        const mainNavigationToggleIcon = document.getElementById('main-navigation-toggle-icon');
+
+        function setMainNavigationCollapsed(collapsed, persist = true) {
+            mainNavigation.dataset.collapsed = String(collapsed);
+            mainNavigationToggleIcon.textContent = collapsed ? 'menu' : 'menu_open';
+            mainNavigationToggle.setAttribute('aria-expanded', String(!collapsed));
+            mainNavigationToggle.setAttribute(
+                'aria-label',
+                collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'
+            );
+            mainNavigationToggle.title = collapsed
+                ? 'Mở rộng thanh điều hướng'
+                : 'Thu gọn thanh điều hướng';
+            if (persist) {
+                localStorage.setItem('main_navigation_collapsed', String(collapsed));
+            }
+        }
+
+        if (mainNavigation && mainNavigationToggle && mainNavigationToggleIcon) {
+            setMainNavigationCollapsed(
+                localStorage.getItem('main_navigation_collapsed') === 'true',
+                false
+            );
+            mainNavigationToggle.addEventListener('click', () => {
+                setMainNavigationCollapsed(mainNavigation.dataset.collapsed !== 'true');
+            });
+        }
+
         // 1. Xử lý hiển thị User / Nút Đăng nhập
-        document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", async function () {
             const token = localStorage.getItem('access_token');
             const userActions = document.getElementById('user-actions');
 
             if (userActions) {
                 if (token) {
+                    try {
+                        const meRes = await fetch('/xac-thuc/toi', {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        if (meRes.ok) {
+                            const me = await meRes.json();
+                            if (me.vai_tro !== 'TENANT') {
+                                document.querySelectorAll('[data-role-tenant]').forEach(el => el.remove());
+                                document.querySelectorAll('[data-favorites]').forEach(el => el.remove());
+                                const logo = document.getElementById('logo-trang-chu');
+                                const menuTrangChu = document.getElementById('menu-trang-chu');
+                                const menuTimPhong = document.getElementById('menu-tim-phong');
+                                if (logo) logo.href = '/dashboard';
+                                if (menuTrangChu) menuTrangChu.href = '/dashboard';
+                                if (menuTimPhong) menuTimPhong.remove();
+                                if (window.location.pathname === '/') {
+                                    window.location.href = '/dashboard';
+                                }
+                            }
+                            if (me.vai_tro === 'LANDLORD') {
+                                document.querySelectorAll('[data-landlord-guest]').forEach(el => el.remove());
+                            }
+                        } else {
+                            document.querySelectorAll('[data-role-tenant]').forEach(el => el.remove());
+                        }
+                    } catch (error) {
+                        console.error('Không thể kiểm tra vai trò người dùng', error);
+                        document.querySelectorAll('[data-role-tenant]').forEach(el => el.remove());
+                    }
                     // Nếu có token -> Hiển thị Dashboard & Avatar
                     userActions.innerHTML = `
                         <a href="/dashboard" class="text-sm font-semibold text-brand hover:bg-brand-light px-4 py-2 rounded-lg transition-colors">Dashboard</a>
                         <a href="/ho-so-ca-nhan" class="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center shadow-sm hover:opacity-90 transition">
                             <span class="material-symbols-outlined text-[20px]">person</span>
                         </a>
+                        <button type="button" onclick="dangXuatNhanh()" title="Đăng xuất" aria-label="Đăng xuất"
+                            class="inline-flex items-center gap-2 rounded-xl border border-red-100 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50">
+                            <span class="material-symbols-outlined text-[20px]">logout</span>
+                            <span class="hidden sm:inline">Đăng xuất</span>
+                        </button>
                     `;
                 } else {
                     // Nếu không có token -> Hiển thị Đăng nhập / Đăng ký
+                    document.querySelectorAll('[data-role-tenant]').forEach(el => el.remove());
                     userActions.innerHTML = `
                         <a href="/dang-nhap" class="text-sm font-medium text-slate-700 hover:text-brand px-4 py-2">Đăng nhập</a>
                         <a href="/dang-ky" class="bg-brand hover:bg-brand-hover text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-all">Đăng ký</a>
@@ -142,6 +245,11 @@
                 icon: type, // 'success', 'error', 'warning', 'info'
                 title: message
             });
+        }
+
+        function dangXuatNhanh() {
+            localStorage.removeItem('access_token');
+            window.location.href = '/dang-nhap';
         }
 
         async function xacNhanHanhDong(title, text, confirmText = 'Đồng ý', isDanger = false) {
@@ -212,6 +320,38 @@
             return String(s ?? '').replace(/[&<>"']/g, c => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[c]));
+        }
+
+        const KHOA_YEU_THICH_KHACH = 'phong_yeu_thich_khach';
+
+        function layYeuThichKhach() {
+            try {
+                const danhSach = JSON.parse(localStorage.getItem(KHOA_YEU_THICH_KHACH) || '[]');
+                if (!Array.isArray(danhSach)) throw new Error('Dữ liệu yêu thích không hợp lệ');
+                return [...new Set(danhSach.map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
+            } catch (error) {
+                console.warn('Không thể đọc danh sách yêu thích trên trình duyệt', error);
+                localStorage.removeItem(KHOA_YEU_THICH_KHACH);
+                return [];
+            }
+        }
+
+        function doiYeuThichKhach(maPhong) {
+            const danhSach = layYeuThichKhach();
+            const daYeuThich = danhSach.includes(Number(maPhong));
+            if (!daYeuThich && danhSach.length >= 100) {
+                throw new Error('Danh sách yêu thích tối đa 100 phòng');
+            }
+            const capNhat = daYeuThich
+                ? danhSach.filter(id => id !== Number(maPhong))
+                : [...danhSach, Number(maPhong)];
+            localStorage.setItem(KHOA_YEU_THICH_KHACH, JSON.stringify(capNhat));
+            return !daYeuThich;
+        }
+
+        function xoaYeuThichKhach(maPhong) {
+            const danhSach = layYeuThichKhach().filter(id => id !== Number(maPhong));
+            localStorage.setItem(KHOA_YEU_THICH_KHACH, JSON.stringify(danhSach));
         }
     </script>
 

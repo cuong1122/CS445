@@ -18,8 +18,14 @@ from ung_dung.co_so_du_lieu.luoc_do import (
 )
 from ung_dung.co_so_du_lieu.mo_hinh import (
     AnhPhong,
+    DanhMuc,
+    HopDong,
+    LoaiDanhMuc,
     NguoiDung,
     Phong,
+    TienIchPhong,
+    TrangThaiHopDong,
+    TrangThaiNguoiDung,
     TrangThaiTinDang,
     VaiTro,
 )
@@ -28,9 +34,10 @@ from ung_dung.loi.bao_mat import giai_ma_token
 from ung_dung.loi.cloudinary import tai_anh_len_cloudinary, xoa_anh_cloudinary
 from ung_dung.thao_tac.nguoi_dung import lay_nguoi_dung_theo_ma
 from ung_dung.thao_tac.phong import (
-    cap_nhat_trang_thai_phong,
+    cap_nhat_trang_thai_tin_dang_quan_tri,
     lay_danh_sach_phong_cho_duyet,
     lay_danh_sach_phong_cua_toi,
+    lay_danh_sach_phong_quan_tri,
     tao_phong_moi,
     tim_kiem_phong,
 )
@@ -161,6 +168,32 @@ async def danh_sach_phong_cho_duyet(
     return await lay_danh_sach_phong_cho_duyet(phien)
 
 
+@router.get("/quan-tri")
+async def danh_sach_phong_quan_tri_api(
+    phien: AsyncSession = Depends(lay_phien_csdl),
+    nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.ADMIN])),
+):
+    return await lay_danh_sach_phong_quan_tri(phien)
+
+
+@router.put("/quan-tri/{ma_phong}/trang-thai", response_model=PhongPhanHoi)
+async def cap_nhat_trang_thai_tin_dang_admin(
+    ma_phong: int,
+    trang_thai_moi: TrangThaiTinDang,
+    phien: AsyncSession = Depends(lay_phien_csdl),
+    nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.ADMIN])),
+):
+    try:
+        phong = await cap_nhat_trang_thai_tin_dang_quan_tri(
+            phien, ma_phong, trang_thai_moi
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    if not phong:
+        raise HTTPException(status_code=404, detail="Không tìm thấy phòng")
+    return phong
+
+
 @router.put("/{ma_phong}/duyet", response_model=PhongPhanHoi)
 async def duyet_phong(
     ma_phong: int,
@@ -174,7 +207,12 @@ async def duyet_phong(
             status_code=400, detail="Chỉ được duyệt APPROVED hoặc REJECTED"
         )
 
-    phong = await cap_nhat_trang_thai_phong(phien, ma_phong, trang_thai_moi)
+    try:
+        phong = await cap_nhat_trang_thai_tin_dang_quan_tri(
+            phien, ma_phong, trang_thai_moi
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     if not phong:
         raise HTTPException(status_code=404, detail="Không tìm thấy phòng")
     return phong
@@ -190,8 +228,31 @@ async def dang_tin_phong(
     nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.LANDLORD])),
 ):
     """Dành cho Chủ trọ đăng tin phòng mới."""
-    phong_moi = await tao_phong_moi(phien, du_lieu, nguoi_dung.ma_nguoi_dung)
+    try:
+        phong_moi = await tao_phong_moi(phien, du_lieu, nguoi_dung.ma_nguoi_dung)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     return phong_moi
+
+
+@router.post(
+    "/them-phong", response_model=PhongPhanHoi, status_code=status.HTTP_201_CREATED
+)
+async def them_phong(
+    du_lieu: TaoPhongYeuCau,
+    phien: AsyncSession = Depends(lay_phien_csdl),
+    nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.LANDLORD])),
+):
+    """Thêm phòng trực tiếp, không cần Admin duyệt."""
+    try:
+        return await tao_phong_moi(
+            phien,
+            du_lieu,
+            nguoi_dung.ma_nguoi_dung,
+            TrangThaiTinDang.APPROVED,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.get("/cua-toi", response_model=list[PhongPhanHoi])
@@ -207,10 +268,14 @@ async def danh_sach_phong_cua_toi(
 async def danh_sach_phong_cong_khai(
     tu_khoa: Optional[str] = None,
     ma_khu_vuc: Optional[int] = Query(None, ge=1),
-    gia_min: Optional[Decimal] = Query(None, le=999_999_999_999),
-    gia_max: Optional[Decimal] = Query(None, le=999_999_999_999),
-    dien_tich_min: Optional[float] = Query(None, le=9999.99, allow_inf_nan=False),
-    dien_tich_max: Optional[float] = Query(None, le=9999.99, allow_inf_nan=False),
+    gia_min: Optional[Decimal] = Query(None, ge=0, le=999_999_999_999),
+    gia_max: Optional[Decimal] = Query(None, ge=0, le=999_999_999_999),
+    dien_tich_min: Optional[float] = Query(
+        None, ge=0, le=9999.99, allow_inf_nan=False
+    ),
+    dien_tich_max: Optional[float] = Query(
+        None, ge=0, le=9999.99, allow_inf_nan=False
+    ),
     tien_ich_ids: Optional[list[Annotated[int, Field(ge=1)]]] = Query(None),
     phien: AsyncSession = Depends(lay_phien_csdl),
 ):
@@ -265,6 +330,19 @@ async def lay_chi_tiet_phong(
                     nd.vai_tro == VaiTro.ADMIN or phong.ma_chu_tro == nd.ma_nguoi_dung
                 ):
                     duoc_xem_truoc = True
+                elif (
+                    nd
+                    and nd.vai_tro == VaiTro.TENANT
+                    and nd.trang_thai == TrangThaiNguoiDung.ACTIVE
+                ):
+                    hop_dong = await phien.execute(
+                        select(HopDong.ma_hop_dong).where(
+                            HopDong.ma_phong == ma_phong,
+                            HopDong.ma_nguoi_thue == nd.ma_nguoi_dung,
+                            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+                        )
+                    )
+                    duoc_xem_truoc = hop_dong.scalar_one_or_none() is not None
         if not duoc_xem_truoc:
             raise HTTPException(status_code=404, detail="Không tìm thấy phòng")
 
@@ -282,9 +360,24 @@ async def lay_chi_tiet_phong(
             key=lambda item: (not item.la_anh_chinh, item.thu_tu, item.ma_anh),
         )
     ]
+    ket_qua_tien_ich = await phien.execute(
+        select(DanhMuc.ma_danh_muc, DanhMuc.ten)
+        .join(TienIchPhong, TienIchPhong.ma_tien_ich == DanhMuc.ma_danh_muc)
+        .where(
+            TienIchPhong.ma_phong == ma_phong,
+            DanhMuc.loai == LoaiDanhMuc.AMENITY,
+            DanhMuc.dang_su_dung.is_(True),
+        )
+        .order_by(DanhMuc.ten)
+    )
+    danh_sach_tien_ich = [
+        {"ma_tien_ich": ma_tien_ich, "ten": ten}
+        for ma_tien_ich, ten in ket_qua_tien_ich.all()
+    ]
 
     return {
         "ma_phong": phong.ma_phong,
+        "ten_phong": phong.ten_phong,
         "tieu_de": phong.tieu_de,
         "mo_ta": phong.mo_ta,
         "dia_chi": phong.dia_chi,
@@ -295,6 +388,8 @@ async def lay_chi_tiet_phong(
         "trang_thai_phong": phong.trang_thai_phong,
         "trang_thai_tin_dang": phong.trang_thai_tin_dang,
         "danh_sach_anh": danh_sach_anh,
+        "tien_ich_ids": [item["ma_tien_ich"] for item in danh_sach_tien_ich],
+        "tien_ichs": danh_sach_tien_ich,
         "chu_tro": {
             "ho_ten": chu_tro.ho_ten,
             "so_dien_thoai": chu_tro.so_dien_thoai,
@@ -312,9 +407,14 @@ async def cap_nhat_thong_tin_phong(
 ):
     from ung_dung.thao_tac.phong import cap_nhat_phong
 
-    phong = await cap_nhat_phong(
-        phien, ma_phong, nguoi_dung.ma_nguoi_dung, du_lieu.model_dump()
-    )
+    du_lieu_cap_nhat = du_lieu.model_dump()
+    du_lieu_cap_nhat["ten_phong"] = du_lieu.ten_phong or du_lieu.tieu_de
+    try:
+        phong = await cap_nhat_phong(
+            phien, ma_phong, nguoi_dung.ma_nguoi_dung, du_lieu_cap_nhat
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     if not phong:
         raise HTTPException(
             status_code=404, detail="Không tìm thấy phòng hoặc bạn không có quyền sửa!"

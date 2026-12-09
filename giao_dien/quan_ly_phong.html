@@ -10,10 +10,16 @@
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý phòng trọ</h1>
             <p class="text-sm text-slate-500 mt-1">Danh sách các phòng bạn đang cho thuê</p>
         </div>
-        <button onclick="moFormDangTin()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl shadow-sm transition-colors">
-            <span class="material-symbols-outlined text-[20px]">add_home</span>
-            Đăng tin mới
-        </button>
+        <div class="flex flex-wrap gap-3">
+            <button onclick="moFormThemPhong()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[20px]">add_home</span>
+                Thêm phòng
+            </button>
+            <button onclick="moFormDangTin()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[20px]">campaign</span>
+                Đăng tin mới
+            </button>
+        </div>
     </div>
 
     <!-- Bảng danh sách phòng -->
@@ -52,8 +58,14 @@
             <form id="form-phong" onsubmit="xuLyDangTin(event)" class="space-y-5">
                 <!-- ĐÃ THÊM INPUT ẨN ĐỂ LƯU ID KHI SỬA -->
                 <input type="hidden" id="phong-id-sua" value="">
+                <input type="hidden" id="loai-thao-tac" value="DANG_TIN">
+                <input type="hidden" id="loai-phong" value="">
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên/số phòng trong khu trọ <span class="text-red-500">*</span></label>
+                        <input type="text" id="ten-phong" required maxlength="200" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition" placeholder="VD: Phòng 101">
+                    </div>
                     <div class="md:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tiêu đề tin đăng <span class="text-red-500">*</span></label>
                         <input type="text" id="tieu-de" required minlength="10" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition" placeholder="VD: Phòng trọ mới xây, gần ĐH Bách Khoa...">
@@ -63,28 +75,30 @@
                         <input type="text" id="dia-chi" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition" placeholder="Số nhà, đường, phường, quận...">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Loại phòng <span class="text-red-500">*</span></label>
-                        <select id="loai-phong" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition"></select>
-                    </div>
-                    <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Khu vực <span class="text-red-500">*</span></label>
                         <select id="khu-vuc" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition"></select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Giá thuê (VNĐ) <span class="text-red-500">*</span></label>
-                        <input type="number" id="gia-thue" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <input type="number" id="gia-thue" required min="1" max="999999999999" step="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tiền cọc (VNĐ)</label>
-                        <input type="number" id="tien-coc" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <input type="number" id="tien-coc" value="0" min="0" max="999999999999" step="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Diện tích (m²) <span class="text-red-500">*</span></label>
-                        <input type="number" step="0.1" id="dien-tich" required class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <input type="number" id="dien-tich" required min="0.01" max="9999.99" step="0.01" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Số người tối đa</label>
-                        <input type="number" id="so-nguoi" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                        <input type="number" id="so-nguoi" value="1" min="1" max="32767" step="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
+                    </div>
+                    <div class="md:col-span-2">
+                        <span class="block text-xs font-semibold text-slate-700 mb-2">Tiện ích phòng</span>
+                        <div id="danh-sach-tien-ich" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <span class="text-sm text-slate-500">Đang tải tiện ích...</span>
+                        </div>
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mô tả thêm</label>
@@ -109,21 +123,55 @@
 {% block extra_js %}
 <script>
     const token = localStorage.getItem('access_token');
+    let maLoaiPhongMacDinh = '';
     if (!token) window.location.href = '/dang-nhap';
 
     document.addEventListener("DOMContentLoaded", async () => {
-        await taiDanhMuc();
+        try {
+            await taiDanhMuc();
+        } catch (error) {
+            thongBao('error', error.message || 'Không thể tải danh mục phòng.');
+        }
         await taiDanhSachPhong();
     });
 
     async function taiDanhMuc() {
         const resLoai = await fetch('/danh-muc/loai-phong');
         const loaiPhong = await resLoai.json();
-        document.getElementById('loai-phong').innerHTML = loaiPhong.map(item => `<option value="${item.ma_danh_muc}">${item.ten}</option>`).join('');
+        if (!resLoai.ok || loaiPhong.length === 0) {
+            throw new Error('Hệ thống chưa có loại phòng để gán mặc định.');
+        }
+        maLoaiPhongMacDinh = String(loaiPhong[0].ma_danh_muc);
+        document.getElementById('loai-phong').value = maLoaiPhongMacDinh;
 
         const resKhuVuc = await fetch('/danh-muc/khu-vuc');
         const khuVuc = await resKhuVuc.json();
         document.getElementById('khu-vuc').innerHTML = khuVuc.map(item => `<option value="${item.ma_danh_muc}">${item.ten}</option>`).join('');
+
+        const resTienIch = await fetch('/danh-muc/tien-ich');
+        if (!resTienIch.ok) throw new Error('Không thể tải danh sách tiện ích.');
+        const danhSachTienIch = await resTienIch.json();
+        const danhSachTienIchEl = document.getElementById('danh-sach-tien-ich');
+        danhSachTienIchEl.innerHTML = '';
+        if (danhSachTienIch.length === 0) {
+            danhSachTienIchEl.innerText = 'Chưa có tiện ích trong danh mục.';
+            danhSachTienIchEl.className = 'text-sm text-slate-500';
+            return;
+        }
+        danhSachTienIchEl.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+        danhSachTienIch.forEach(tienIch => {
+            const label = document.createElement('label');
+            label.className = 'flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'tien_ich_ids';
+            checkbox.value = tienIch.ma_danh_muc;
+            checkbox.className = 'rounded border-slate-300 text-brand focus:ring-brand';
+            const ten = document.createElement('span');
+            ten.textContent = tienIch.ten;
+            label.append(checkbox, ten);
+            danhSachTienIchEl.append(label);
+        });
     }
 
     function xuLyHetHanPhien() {
@@ -169,6 +217,18 @@
                 }
 
                 const anh = phong.anh_chinh ? `<img src="${phong.anh_chinh}" class="w-12 h-12 rounded-lg object-cover">` : `<div class="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400"><span class="material-symbols-outlined">image</span></div>`;
+                const nguoiThueHienTai = phong.nguoi_thue_hien_tai || [];
+                const soNguoiToiDa = phong.so_nguoi_toi_da === null || phong.so_nguoi_toi_da === undefined
+                    ? 1
+                    : Number(phong.so_nguoi_toi_da);
+                const soNguoiDangThue = Number(phong.so_nguoi_dang_thue || nguoiThueHienTai.length);
+                const coTheThemNguoiThue = phong.trang_thai_tin_dang === 'APPROVED' && soNguoiDangThue < soNguoiToiDa;
+                const nguoiThueHtml = nguoiThueHienTai.length
+                    ? nguoiThueHienTai.map(nguoiThue => `<div>${thoatHtml(nguoiThue.ho_ten)} · ${thoatHtml(nguoiThue.so_dien_thoai)}</div>`).join('')
+                    : '<div>Chưa có người thuê</div>';
+                const nutThemNguoiThue = coTheThemNguoiThue
+                    ? `<button onclick="themNguoiThue(${phong.ma_phong})" class="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="Thêm người thuê"><span class="material-symbols-outlined text-[20px]">person_add</span></button>`
+                    : `<button disabled class="p-2 text-slate-300 rounded-lg cursor-not-allowed" title="${phong.trang_thai_tin_dang !== 'APPROVED' ? 'Tin phòng chưa được duyệt' : `Đã đủ sức chứa (${soNguoiDangThue}/${soNguoiToiDa})`}"><span class="material-symbols-outlined text-[20px]">person_add</span></button>`;
 
                 // Lưu dữ liệu phòng vào biến toàn cục để dùng khi bấm Sửa
                 window['phong_' + phong.ma_phong] = phong;
@@ -180,7 +240,11 @@
                                 ${anh}
                                 <div>
                                     <div class="font-bold text-slate-800 line-clamp-1 max-w-[250px]">${phong.tieu_de}</div>
-                                    <div class="text-xs text-slate-500 mt-1">Mã: #${phong.ma_phong}</div>
+                                    <div class="text-xs text-slate-500 mt-1">${phong.ten_phong} · Mã: #${phong.ma_phong}</div>
+                                    <div class="mt-2 text-xs text-slate-500">
+                                        <div class="font-semibold">Người thuê (${soNguoiDangThue}/${soNguoiToiDa})</div>
+                                        <div class="mt-1 space-y-0.5">${nguoiThueHtml}</div>
+                                    </div>
                                 </div>
                             </div>
                         </td>
@@ -191,6 +255,7 @@
                         </td>
                         <td class="py-4 px-6 text-right space-x-2">
                             <button onclick="moFormSua(${phong.ma_phong})" class="p-2 text-slate-400 hover:text-brand hover:bg-brand-light rounded-lg transition" title="Sửa"><span class="material-symbols-outlined text-[20px]">edit</span></button>
+                            ${nutThemNguoiThue}
                             <button onclick="xoaPhong(${phong.ma_phong})" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition" title="Xóa"><span class="material-symbols-outlined text-[20px]">delete</span></button>
                         </td>
                     </tr>
@@ -200,10 +265,22 @@
     }
 
     // --- LOGIC ĐÓNG/MỞ FORM ---
+    function moFormThemPhong() {
+        document.getElementById('modal-tieu-de').innerText = "Thêm phòng (không cần duyệt)";
+        document.getElementById('form-phong').reset();
+        document.getElementById('phong-id-sua').value = "";
+        document.getElementById('loai-thao-tac').value = "THEM_PHONG";
+        document.getElementById('loai-phong').value = maLoaiPhongMacDinh;
+        document.getElementById('modal-dang-tin').classList.remove('hidden');
+        document.getElementById('modal-dang-tin').classList.add('flex');
+    }
+
     function moFormDangTin() {
         document.getElementById('modal-tieu-de').innerText = "Đăng tin cho thuê phòng";
         document.getElementById('form-phong').reset();
         document.getElementById('phong-id-sua').value = ""; // Xóa ID cũ
+        document.getElementById('loai-thao-tac').value = "DANG_TIN";
+        document.getElementById('loai-phong').value = maLoaiPhongMacDinh;
         document.getElementById('modal-dang-tin').classList.remove('hidden');
         document.getElementById('modal-dang-tin').classList.add('flex');
     }
@@ -219,9 +296,12 @@
         if (!phong) return;
 
         document.getElementById('form-phong').reset();
+        document.getElementById('loai-thao-tac').value = "SUA_PHONG";
         document.getElementById('modal-tieu-de').innerText = "Chỉnh sửa thông tin phòng";
         document.getElementById('phong-id-sua').value = phong.ma_phong; 
+        document.getElementById('loai-phong').value = phong.ma_loai_phong;
         
+        document.getElementById('ten-phong').value = phong.ten_phong || '';
         document.getElementById('tieu-de').value = phong.tieu_de;
         document.getElementById('dia-chi').value = phong.dia_chi;
         document.getElementById('gia-thue').value = phong.gia_thue;
@@ -229,9 +309,17 @@
         document.getElementById('dien-tich').value = phong.dien_tich_m2;
         document.getElementById('so-nguoi').value = phong.so_nguoi_toi_da;
         document.getElementById('mo-ta').value = phong.mo_ta;
+        const tienIchDaChon = new Set((phong.tien_ich_ids || []).map(Number));
+        document.querySelectorAll('input[name="tien_ich_ids"]').forEach(checkbox => {
+            checkbox.checked = tienIchDaChon.has(Number(checkbox.value));
+        });
         
         document.getElementById('modal-dang-tin').classList.remove('hidden');
         document.getElementById('modal-dang-tin').classList.add('flex');
+    }
+
+    function themNguoiThue(maPhong) {
+        window.location.href = `/quan-ly-hop-dong?ma_phong=${encodeURIComponent(maPhong)}`;
     }
 
     function kiemTraFileAnh(files) {
@@ -285,21 +373,32 @@
             return;
         }
 
+        if (!document.getElementById('loai-phong').value) {
+            thongBao('error', 'Không có loại phòng mặc định. Vui lòng liên hệ quản trị viên.');
+            return;
+        }
+
         btnSubmit.innerHTML = `<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang xử lý...`;
         btnSubmit.disabled = true;
 
         const maPhongSua = document.getElementById('phong-id-sua').value;
         const isEdit = maPhongSua !== "";
+        const loaiThaoTac = document.getElementById('loai-thao-tac').value;
 
         const duLieu = {
             ma_loai_phong: parseInt(document.getElementById('loai-phong').value),
             ma_khu_vuc: parseInt(document.getElementById('khu-vuc').value),
+            ten_phong: document.getElementById('ten-phong').value.trim(),
             tieu_de: document.getElementById('tieu-de').value,
             dia_chi: document.getElementById('dia-chi').value,
             gia_thue: parseFloat(document.getElementById('gia-thue').value),
             tien_coc: parseFloat(document.getElementById('tien-coc').value || 0),
             dien_tich_m2: parseFloat(document.getElementById('dien-tich').value),
             so_nguoi_toi_da: document.getElementById('so-nguoi').value ? parseInt(document.getElementById('so-nguoi').value) : null,
+            tien_ich_ids: Array.from(
+                document.querySelectorAll('input[name="tien_ich_ids"]:checked'),
+                checkbox => Number(checkbox.value)
+            ),
             mo_ta: document.getElementById('mo-ta').value
         };
 
@@ -310,6 +409,8 @@
             if (isEdit) {
                 url = `/phong/${maPhongSua}`;
                 method = 'PUT';
+            } else if (loaiThaoTac === 'THEM_PHONG') {
+                url = '/phong/them-phong';
             }
 
             const response = await fetch(url, {
@@ -358,7 +459,9 @@
             } else {
                 thongBao('success', isEdit
                     ? "Cập nhật thông tin thành công!"
-                    : "Đăng tin thành công! Vui lòng chờ duyệt.");
+                    : loaiThaoTac === 'THEM_PHONG'
+                        ? "Thêm phòng thành công! Phòng đã được hiển thị ngay."
+                        : "Đăng tin thành công! Vui lòng chờ duyệt.");
             }
             dongFormDangTin();
             await taiDanhSachPhong();

@@ -50,6 +50,13 @@
                     <p class="text-slate-600 leading-relaxed whitespace-pre-line" id="mo-ta"></p>
                 </div>
 
+                <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Tiện ích phòng</h3>
+                    <div id="danh-sach-tien-ich-phong" class="flex flex-wrap gap-2">
+                        <p class="text-sm text-slate-500">Đang tải tiện ích...</p>
+                    </div>
+                </div>
+
                 <!-- Đánh giá từ khách thuê -->
                 <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
                     <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
@@ -111,6 +118,11 @@
                     </div>
 
                     <!-- Nút hành động -->
+                    <button id="btn-yeu-thich" onclick="toggleYeuThichChiTiet()"
+                        class="hidden w-full bg-white border border-slate-200 text-slate-700 hover:text-red-500 hover:border-red-200 font-semibold py-2.5 rounded-xl transition mb-3 flex justify-center items-center gap-2">
+                        <span id="icon-yeu-thich" class="material-symbols-outlined text-[20px]">favorite</span>
+                        <span id="text-yeu-thich">Lưu yêu thích</span>
+                    </button>
                     <button id="btn-dat-lich" onclick="moModalDatLich()"
                         class="w-full bg-brand hover:bg-brand-hover text-white font-bold text-lg py-3 rounded-xl shadow-md transition mb-3 flex justify-center items-center gap-2">
                         <span class="material-symbols-outlined">calendar_month</span>
@@ -192,22 +204,55 @@
     // Lấy mã phòng từ Jinja2 truyền sang
     const maPhong = Number("{{ ma_phong }}");
     const token = localStorage.getItem('access_token');
+    let vaiTroNguoiDung = null;
 
     document.addEventListener("DOMContentLoaded", async () => {
+        if (token) {
+            try {
+                const meRes = await fetch('/xac-thuc/toi', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (meRes.ok) {
+                    const me = await meRes.json();
+                    vaiTroNguoiDung = me.vai_tro;
+                    if (me.vai_tro !== 'TENANT') {
+                        const btnDl = document.getElementById('btn-dat-lich');
+                        if (btnDl) btnDl.remove();
+                    }
+                }
+            } catch (e) {}
+        }
         try {
-            const res = await fetch(`/phong/${maPhong}/chi-tiet`);
+            const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+            const res = await fetch(`/phong/${maPhong}/chi-tiet`, { headers });
             if (!res.ok) {
                 alert("Phòng không tồn tại hoặc đã bị xóa!");
                 window.location.href = '/tim-phong';
                 return;
             }
             const phong = await res.json();
+            if (vaiTroNguoiDung === null || vaiTroNguoiDung === 'TENANT') {
+                document.getElementById('btn-yeu-thich').classList.remove('hidden');
+                await capNhatTrangThaiYeuThichChiTiet();
+            }
 
             // Render text
             document.getElementById('bc-tieu-de').innerText = phong.tieu_de;
             document.getElementById('tieu-de').innerText = phong.tieu_de;
             document.getElementById('dia-chi').innerText = phong.dia_chi;
             document.getElementById('mo-ta').innerText = phong.mo_ta;
+            const tienIchEl = document.getElementById('danh-sach-tien-ich-phong');
+            tienIchEl.innerHTML = '';
+            if (phong.tien_ichs && phong.tien_ichs.length > 0) {
+                phong.tien_ichs.forEach(tienIch => {
+                    const item = document.createElement('span');
+                    item.className = 'inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700';
+                    item.textContent = tienIch.ten;
+                    tienIchEl.append(item);
+                });
+            } else {
+                tienIchEl.innerText = 'Chưa có tiện ích được cập nhật.';
+            }
 
             // Render thông số
             document.getElementById('gia-thue').innerText = new Intl.NumberFormat('vi-VN').format(phong.gia_thue) + " đ";
@@ -266,6 +311,67 @@
         }
     });
 
+    async function capNhatTrangThaiYeuThichChiTiet() {
+        let daYeuThich = layYeuThichKhach().includes(maPhong);
+        const accessToken = localStorage.getItem('access_token');
+        if (accessToken) {
+            try {
+                const response = await fetch('/yeu-thich/ids', {
+                    headers: { 'Authorization': 'Bearer ' + accessToken }
+                });
+                if (response.status === 401) {
+                    localStorage.removeItem('access_token');
+                } else if (response.ok) {
+                    daYeuThich = (await response.json()).map(Number).includes(maPhong);
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                console.warn('Không thể tải trạng thái yêu thích', error);
+            }
+        }
+        hienThiTrangThaiYeuThichChiTiet(daYeuThich);
+    }
+
+    function hienThiTrangThaiYeuThichChiTiet(daYeuThich) {
+        const icon = document.getElementById('icon-yeu-thich');
+        const text = document.getElementById('text-yeu-thich');
+        icon.style.fontVariationSettings = `'FILL' ${daYeuThich ? 1 : 0}`;
+        icon.classList.toggle('text-red-500', daYeuThich);
+        text.innerText = daYeuThich ? 'Đã lưu yêu thích' : 'Lưu yêu thích';
+    }
+
+    async function toggleYeuThichChiTiet() {
+        const accessToken = localStorage.getItem('access_token');
+        try {
+            let daYeuThich;
+            if (accessToken) {
+                const response = await fetch(`/yeu-thich/${maPhong}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + accessToken }
+                });
+                if (response.status === 401) {
+                    localStorage.removeItem('access_token');
+                    daYeuThich = doiYeuThichKhach(maPhong);
+                } else {
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.detail || 'Không thể cập nhật yêu thích');
+                    }
+                    daYeuThich = data.da_yeu_thich;
+                }
+            } else {
+                daYeuThich = doiYeuThichKhach(maPhong);
+            }
+            hienThiTrangThaiYeuThichChiTiet(daYeuThich);
+            thongBao(daYeuThich ? 'success' : 'info', daYeuThich
+                ? 'Đã lưu vào danh sách yêu thích'
+                : 'Đã xóa khỏi danh sách yêu thích');
+        } catch (error) {
+            thongBao('error', error.message || 'Không thể cập nhật yêu thích');
+        }
+    }
+
     // Đổi ảnh chính khi click thumbnail
     function doiAnh(el, src) {
         document.getElementById('anh-chinh').src = src;
@@ -302,6 +408,10 @@
                     localStorage.removeItem('access_token');
                 } else if (meRes.ok) {
                     const me = await meRes.json();
+                    if (me.vai_tro !== 'TENANT') {
+                        thongBao('error', 'Chủ trọ không thể sử dụng chức năng đặt lịch của người thuê');
+                        return;
+                    }
                     if (!tenInput.value && me.ho_ten) tenInput.value = me.ho_ten;
                     if (!sdtInput.value && me.so_dien_thoai) sdtInput.value = me.so_dien_thoai;
                 }

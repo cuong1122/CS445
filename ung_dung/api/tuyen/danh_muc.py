@@ -74,9 +74,11 @@ async def admin_doi_trang_thai_danh_muc(
 async def lay_danh_sach_loai_phong(phien: AsyncSession = Depends(lay_phien_csdl)):
     """Lấy danh sách loại phòng (ROOM_TYPE)"""
     ket_qua = await phien.execute(
-        select(DanhMuc).where(
+        select(DanhMuc)
+        .where(
             DanhMuc.loai == LoaiDanhMuc.ROOM_TYPE, DanhMuc.dang_su_dung == True
         )
+        .order_by(DanhMuc.ma_danh_muc)
     )
     return ket_qua.scalars().all()
 

@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from ung_dung.api.phu_thuoc import lay_nguoi_dung_hien_tai, yeu_cau_vai_tro
@@ -7,6 +9,7 @@ from ung_dung.co_so_du_lieu.mo_hinh import NguoiDung, VaiTro, TrangThaiDanhGia
 from ung_dung.thao_tac.danh_gia import (
     tao_danh_gia,
     lay_danh_sach_danh_gia_cua_phong,
+    lay_danh_gia_cua_nguoi_thue,
     lay_tat_ca_danh_gia,
     cap_nhat_trang_thai_danh_gia,
 )
@@ -31,6 +34,19 @@ async def get_danh_gia_cua_phong(
     ma_phong: int, phien: AsyncSession = Depends(lay_phien_csdl)
 ):
     return await lay_danh_sach_danh_gia_cua_phong(phien, ma_phong)
+
+
+@router.get(
+    "/hop-dong/{ma_hop_dong}", response_model=Optional[DanhGiaPhanHoi]
+)
+async def get_danh_gia_cua_hop_dong(
+    ma_hop_dong: int,
+    phien: AsyncSession = Depends(lay_phien_csdl),
+    nguoi_dung: NguoiDung = Depends(yeu_cau_vai_tro([VaiTro.TENANT])),
+):
+    return await lay_danh_gia_cua_nguoi_thue(
+        phien, ma_hop_dong, nguoi_dung.ma_nguoi_dung
+    )
 
 
 @router.get("/admin", response_model=list[dict])

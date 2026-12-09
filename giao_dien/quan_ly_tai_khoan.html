@@ -1,0 +1,156 @@
+{% extends "co_ban.html" %}
+{% block title %}Quản lý tài khoản - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto w-full px-6 py-10">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý tài khoản</h1>
+        <p class="text-sm text-slate-500 mt-1">Tìm kiếm, khóa tạm thời hoặc vô hiệu hóa tài khoản; hồ sơ vẫn được giữ cho đối soát.</p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3 mb-5">
+        <input id="tu-khoa-tai-khoan" type="search" placeholder="Tên, email, tên đăng nhập hoặc số điện thoại..."
+            class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-light focus:border-brand">
+        <select id="loc-vai-tro" class="sm:w-48 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
+            <option value="">Tất cả vai trò</option>
+            <option value="ADMIN">Quản trị viên</option>
+            <option value="LANDLORD">Chủ trọ</option>
+            <option value="TENANT">Người thuê</option>
+        </select>
+        <select id="loc-trang-thai" class="sm:w-48 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
+            <option value="">Tất cả trạng thái</option>
+            <option value="ACTIVE">Hoạt động</option>
+            <option value="BLOCKED">Tạm khóa</option>
+            <option value="DELETED">Đã vô hiệu hóa</option>
+        </select>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-sm font-semibold border-b border-slate-200">
+                        <th class="py-4 px-6">Tài khoản</th>
+                        <th class="py-4 px-6">Vai trò</th>
+                        <th class="py-4 px-6">Trạng thái</th>
+                        <th class="py-4 px-6 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="bang-tai-khoan" class="divide-y divide-slate-100 text-sm">
+                    <tr><td colspan="4" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p id="so-luong-tai-khoan" class="text-xs text-slate-500 mt-3"></p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    let danhSachTaiKhoan = [];
+    if (!token) window.location.href = '/dang-nhap';
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById('tu-khoa-tai-khoan').addEventListener('input', renderDanhSach);
+        document.getElementById('loc-vai-tro').addEventListener('change', renderDanhSach);
+        document.getElementById('loc-trang-thai').addEventListener('change', renderDanhSach);
+        taiDanhSach();
+    });
+
+    async function taiDanhSach() {
+        const tbody = document.getElementById('bang-tai-khoan');
+        try {
+            const res = await fetch('/quan-tri/nguoi-dung', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) {
+                if (res.status === 401 || res.status === 403) {
+                    window.location.href = '/dashboard';
+                    return;
+                }
+                throw new Error(`Không thể tải tài khoản (HTTP ${res.status})`);
+            }
+            danhSachTaiKhoan = await res.json();
+            renderDanhSach();
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center py-10 text-red-600">${thoatHtml(error.message)}</td></tr>`;
+        }
+    }
+
+    function renderDanhSach() {
+        const tbody = document.getElementById('bang-tai-khoan');
+        const tuKhoa = document.getElementById('tu-khoa-tai-khoan').value.trim().toLocaleLowerCase('vi');
+        const vaiTro = document.getElementById('loc-vai-tro').value;
+        const trangThai = document.getElementById('loc-trang-thai').value;
+        const users = danhSachTaiKhoan.filter(user => {
+            const noiDung = `${user.ho_ten} ${user.email} ${user.ten_dang_nhap} ${user.so_dien_thoai}`.toLocaleLowerCase('vi');
+            return (!tuKhoa || noiDung.includes(tuKhoa)) &&
+                (!vaiTro || user.vai_tro === vaiTro) &&
+                (!trangThai || user.trang_thai === trangThai);
+        });
+        document.getElementById('so-luong-tai-khoan').innerText = `Hiển thị ${users.length} / ${danhSachTaiKhoan.length} tài khoản`;
+        if (users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-10 text-slate-500">Không có tài khoản phù hợp.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = users.map(user => {
+            const role = user.vai_tro === 'ADMIN' ? 'Quản trị viên'
+                : user.vai_tro === 'LANDLORD' ? 'Chủ trọ' : 'Người thuê';
+            const status = user.trang_thai === 'ACTIVE'
+                ? '<span class="text-emerald-600 font-semibold">Hoạt động</span>'
+                : user.trang_thai === 'BLOCKED'
+                    ? '<span class="text-amber-600 font-semibold">Tạm khóa</span>'
+                    : '<span class="text-slate-500 font-semibold">Đã vô hiệu hóa</span>';
+            let action = '';
+            if (user.vai_tro !== 'ADMIN') {
+                if (user.trang_thai === 'ACTIVE') {
+                    action += `<button onclick="doiTrangThai(${user.ma_nguoi_dung}, 'BLOCKED')" class="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-xs font-semibold">Khóa tạm</button>`;
+                } else if (user.trang_thai === 'BLOCKED') {
+                    action += `<button onclick="doiTrangThai(${user.ma_nguoi_dung}, 'ACTIVE')" class="px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold">Mở khóa</button>`;
+                } else {
+                    action += `<button onclick="doiTrangThai(${user.ma_nguoi_dung}, 'ACTIVE')" class="px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold">Khôi phục</button>`;
+                }
+                if (user.trang_thai !== 'DELETED') {
+                    action += `<button onclick="doiTrangThai(${user.ma_nguoi_dung}, 'DELETED')" class="ml-2 px-3 py-1.5 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">Vô hiệu hóa</button>`;
+                }
+            } else {
+                action = '<span class="text-xs text-slate-400">Tài khoản quản trị được bảo vệ</span>';
+            }
+            return `
+                <tr class="hover:bg-slate-50/50">
+                    <td class="py-4 px-6"><div class="font-bold text-slate-800">${thoatHtml(user.ho_ten)}</div><div class="text-xs text-slate-500">${thoatHtml(user.email)}</div><div class="text-xs text-slate-400">${thoatHtml(user.so_dien_thoai)}</div></td>
+                    <td class="py-4 px-6">${role}</td>
+                    <td class="py-4 px-6">${status}</td>
+                    <td class="py-4 px-6 text-right">${action}</td>
+                </tr>`;
+        }).join('');
+    }
+
+    async function doiTrangThai(maNguoiDung, trangThai) {
+        const hanhDong = trangThai === 'ACTIVE'
+            ? 'khôi phục/mở khóa'
+            : trangThai === 'BLOCKED' ? 'khóa tạm' : 'vô hiệu hóa';
+        const dongY = await xacNhanHanhDong(
+            `Xác nhận ${hanhDong} tài khoản?`,
+            'Thao tác này không xóa hợp đồng, hóa đơn hoặc lịch sử giao dịch.',
+            'Xác nhận',
+            trangThai === 'DELETED'
+        );
+        if (!dongY) return;
+        try {
+            const res = await fetch(`/quan-tri/nguoi-dung/${maNguoiDung}/trang-thai?trang_thai=${trangThai}`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Không thể cập nhật tài khoản');
+            thongBao('success', 'Cập nhật trạng thái tài khoản thành công!');
+            await taiDanhSach();
+        } catch (error) {
+            thongBao('error', error.message || 'Lỗi kết nối máy chủ');
+        }
+    }
+</script>
+{% endblock %}

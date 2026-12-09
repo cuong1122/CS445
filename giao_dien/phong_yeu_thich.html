@@ -34,7 +34,24 @@
             </div>`;
 
         try {
-            const data = await goiApi('/yeu-thich/');
+            let data;
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                const response = await fetch('/yeu-thich/', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.status === 401) {
+                    localStorage.removeItem('access_token');
+                    data = await taiYeuThichKhach();
+                } else {
+                    data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.detail || 'Không thể tải danh sách yêu thích');
+                    }
+                }
+            } else {
+                data = await taiYeuThichKhach();
+            }
 
             if (data.length === 0) {
                 renderTrong(container);
@@ -44,6 +61,7 @@
             container.innerHTML = '';
             data.forEach(phong => {
                 const gia = new Intl.NumberFormat('vi-VN').format(phong.gia_thue);
+                const daThue = phong.trang_thai_phong === 'RENTED';
                 const hinhAnhHtml = phong.anh_chinh
                     ? `<img src="${thoatHtml(phong.anh_chinh)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">`
                     : `<div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400"><span class="material-symbols-outlined text-4xl">image</span></div>`;
@@ -52,6 +70,7 @@
                     <div class="the-phong-yt bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden group hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer" onclick="window.location.href='/phong-chi-tiet/${phong.ma_phong}'">
                         <div class="h-48 overflow-hidden relative">
                             ${hinhAnhHtml}
+                            ${daThue ? '<span class="absolute bottom-3 left-3 bg-slate-800/90 text-white text-xs font-semibold px-2.5 py-1 rounded-md">Đã thuê</span>' : ''}
                             <button onclick="event.stopPropagation(); xoaKhoiYeuThich(${phong.ma_phong}, this)"
                                     class="absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/90 backdrop-blur shadow-sm text-red-500 transition-colors">
                                 <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">favorite</span>
@@ -74,9 +93,35 @@
         }
     });
 
+    async function taiYeuThichKhach() {
+        const url = new URL('/yeu-thich/khach', window.location.origin);
+        layYeuThichKhach().forEach(id => url.searchParams.append('ma_phong', id));
+        const response = await fetch(url);
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.detail || 'Không thể tải danh sách yêu thích');
+        }
+        return data;
+    }
+
     async function xoaKhoiYeuThich(maPhong, btn) {
         try {
-            await goiApi(`/yeu-thich/${maPhong}`, { method: 'POST' });
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                const response = await fetch(`/yeu-thich/${maPhong}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.status === 401) {
+                    localStorage.removeItem('access_token');
+                    xoaYeuThichKhach(maPhong);
+                } else if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Không thể cập nhật yêu thích');
+                }
+            } else {
+                doiYeuThichKhach(maPhong);
+            }
             thongBao('info', 'Đã xóa khỏi danh sách yêu thích');
             const card = btn.closest('.the-phong-yt');
             if (card) card.remove();

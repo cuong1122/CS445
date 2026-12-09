@@ -54,9 +54,14 @@
                 const format = (num) => new Intl.NumberFormat('vi-VN').format(num);
                 const thang = cp.thang_tinh_phi.split('-')[1] + '/' + cp.thang_tinh_phi.split('-')[0];
 
-                const trangThai = cp.ngay_thanh_toan
-                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã thanh toán</span>`
-                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Chưa thanh toán</span>`;
+                let trangThai;
+                if (cp.trang_thai_thanh_toan === 'PAID') {
+                    trangThai = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã thanh toán</span>`;
+                } else if (cp.trang_thai_thanh_toan === 'PENDING_CONFIRMATION') {
+                    trangThai = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Chờ chủ trọ xác nhận</span>`;
+                } else {
+                    trangThai = `<button onclick="baoDaThanhToan(${cp.ma_chi_phi})" class="px-3 py-1.5 bg-brand text-white rounded-lg text-xs font-semibold hover:bg-brand-hover transition">Đã thanh toán</button>`;
+                }
 
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50/50 transition">
@@ -73,5 +78,30 @@
             tbody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-red-500">${thoatHtml(error.message)}</td></tr>`;
         }
     });
+
+    async function baoDaThanhToan(maChiPhi) {
+        const dongY = await xacNhanHanhDong(
+            'Xác nhận đã thanh toán?',
+            'Chủ trọ sẽ kiểm tra và xác nhận khoản thanh toán này.',
+            'Đã thanh toán'
+        );
+        if (!dongY) return;
+
+        try {
+            const res = await fetch(`/chi-phi/${maChiPhi}/nguoi-thue-xac-nhan`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('access_token') }
+            });
+            if (res.ok) {
+                thongBao('success', 'Đã gửi xác nhận thanh toán!');
+                setTimeout(() => window.location.reload(), 500);
+            } else {
+                const err = await res.json();
+                thongBao('error', err.detail || 'Không thể gửi xác nhận');
+            }
+        } catch (error) {
+            thongBao('error', 'Lỗi kết nối server!');
+        }
+    }
 </script>
 {% endblock %}

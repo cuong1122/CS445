@@ -76,6 +76,20 @@ async def lay_danh_sach_danh_gia_cua_phong(
     return danh_sach
 
 
+async def lay_danh_gia_cua_nguoi_thue(
+    phien: AsyncSession, ma_hop_dong: int, ma_nguoi_thue: int
+) -> DanhGia | None:
+    ket_qua = await phien.execute(
+        select(DanhGia)
+        .join(HopDong, DanhGia.ma_hop_dong == HopDong.ma_hop_dong)
+        .where(
+            HopDong.ma_hop_dong == ma_hop_dong,
+            HopDong.ma_nguoi_thue == ma_nguoi_thue,
+        )
+    )
+    return ket_qua.scalar_one_or_none()
+
+
 async def lay_tat_ca_danh_gia(phien: AsyncSession) -> list[dict]:
     """Dành cho Admin: lấy toàn bộ đánh giá (trừ những cái đã DELETED)"""
     ket_qua = await phien.execute(

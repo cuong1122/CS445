@@ -1,0 +1,177 @@
+{% extends "co_ban.html" %}
+{% block title %}Quản lý tin/phòng - Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto w-full px-6 py-10">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý tin/phòng</h1>
+        <p class="text-sm text-slate-500 mt-1">Kiểm tra tình trạng phòng, xử lý tin vi phạm và lưu hồ sơ thay vì xóa dữ liệu liên quan.</p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3 mb-5">
+        <input id="tu-khoa" type="search" placeholder="Tìm tiêu đề, địa chỉ, chủ trọ..."
+            class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-light focus:border-brand">
+        <select id="loc-trang-thai" class="sm:w-56 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
+            <option value="">Tất cả trạng thái tin</option>
+            <option value="PENDING">Chờ duyệt</option>
+            <option value="APPROVED">Đang hiển thị</option>
+            <option value="REJECTED">Từ chối</option>
+            <option value="HIDDEN">Đang ẩn</option>
+            <option value="REMOVED">Đã gỡ (lưu hồ sơ)</option>
+        </select>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-sm font-semibold border-b border-slate-200">
+                        <th class="py-4 px-5">Phòng</th>
+                        <th class="py-4 px-5">Chủ trọ</th>
+                        <th class="py-4 px-5">Tình trạng</th>
+                        <th class="py-4 px-5">Tin đăng</th>
+                        <th class="py-4 px-5 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="bang-phong" class="divide-y divide-slate-100 text-sm">
+                    <tr><td colspan="5" class="text-center py-10 text-slate-500">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p id="so-luong-phong" class="text-xs text-slate-500 mt-3"></p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    let danhSachPhong = [];
+    const tenTrangThaiTin = {
+        PENDING: 'Chờ duyệt',
+        APPROVED: 'Đang hiển thị',
+        REJECTED: 'Từ chối',
+        HIDDEN: 'Đang ẩn',
+        REMOVED: 'Đã gỡ (lưu hồ sơ)'
+    };
+
+    if (!token) window.location.href = '/dang-nhap';
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('tu-khoa').addEventListener('input', renderBang);
+        document.getElementById('loc-trang-thai').addEventListener('change', renderBang);
+        taiDanhSachPhong();
+    });
+
+    async function taiDanhSachPhong() {
+        const tbody = document.getElementById('bang-phong');
+        try {
+            const response = await fetch('/phong/quan-tri', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403) {
+                    thongBao('error', 'Bạn không có quyền truy cập chức năng này');
+                    window.location.href = '/dashboard';
+                    return;
+                }
+                throw new Error(`Không thể tải phòng (HTTP ${response.status})`);
+            }
+            danhSachPhong = await response.json();
+            renderBang();
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-10 text-red-600">${thoatHtml(error.message)}</td></tr>`;
+        }
+    }
+
+    function renderBang() {
+        const tbody = document.getElementById('bang-phong');
+        const tuKhoa = document.getElementById('tu-khoa').value.trim().toLocaleLowerCase('vi');
+        const trangThai = document.getElementById('loc-trang-thai').value;
+        const ketQua = danhSachPhong.filter(phong => {
+            const noiDung = `${phong.tieu_de} ${phong.dia_chi} ${phong.ten_chu_tro} ${phong.email_chu_tro}`.toLocaleLowerCase('vi');
+            return (!trangThai || phong.trang_thai_tin_dang === trangThai) &&
+                (!tuKhoa || noiDung.includes(tuKhoa));
+        });
+        document.getElementById('so-luong-phong').innerText = `Hiển thị ${ketQua.length} / ${danhSachPhong.length} phòng`;
+
+        if (ketQua.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-slate-500">Không có phòng phù hợp.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = ketQua.map(phong => {
+            const gia = new Intl.NumberFormat('vi-VN').format(phong.gia_thue);
+            const anh = phong.anh_chinh
+                ? `<img src="${thoatHtml(phong.anh_chinh)}" alt="" class="w-16 h-16 object-cover rounded-lg">`
+                : '<div class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center text-slate-400"><span class="material-symbols-outlined">image</span></div>';
+            const trangThaiPhong = phong.trang_thai_phong === 'RENTED' ? 'Đã thuê' : 'Còn trống';
+            const actions = taoNutThaoTac(phong);
+            return `
+                <tr class="hover:bg-slate-50/50">
+                    <td class="py-4 px-5 min-w-72">
+                        <div class="flex gap-3">${anh}<div>
+                            <a href="/phong-chi-tiet/${phong.ma_phong}" class="font-bold text-slate-800 hover:text-brand">${thoatHtml(phong.tieu_de)}</a>
+                            <div class="text-xs text-slate-500 mt-1">${thoatHtml(phong.dia_chi)}</div>
+                            <div class="text-xs text-brand mt-1">${gia} đ/tháng · ${thoatHtml(phong.dien_tich_m2)} m² · #${phong.ma_phong}</div>
+                        </div></div>
+                    </td>
+                    <td class="py-4 px-5 min-w-48">
+                        <div class="font-semibold text-slate-800">${thoatHtml(phong.ten_chu_tro)}</div>
+                        <div class="text-xs text-slate-500">${thoatHtml(phong.email_chu_tro)}</div>
+                        <div class="text-xs text-slate-500">${thoatHtml(phong.so_dien_thoai_chu_tro)}</div>
+                    </td>
+                    <td class="py-4 px-5">${trangThaiPhong}</td>
+                    <td class="py-4 px-5">${thoatHtml(tenTrangThaiTin[phong.trang_thai_tin_dang] || phong.trang_thai_tin_dang)}</td>
+                    <td class="py-4 px-5 text-right min-w-48">${actions}</td>
+                </tr>`;
+        }).join('');
+    }
+
+    function taoNutThaoTac(phong) {
+        const nut = (trangThai, nhan, mau) =>
+            `<button onclick="doiTrangThaiTin(${phong.ma_phong}, '${trangThai}')" class="px-3 py-1.5 ${mau} rounded-lg text-xs font-semibold mr-1 mb-1">${nhan}</button>`;
+        switch (phong.trang_thai_tin_dang) {
+            case 'PENDING':
+                return nut('APPROVED', 'Duyệt', 'bg-emerald-100 text-emerald-700') +
+                    nut('REJECTED', 'Từ chối', 'bg-red-100 text-red-700');
+            case 'APPROVED':
+                return nut('HIDDEN', 'Ẩn tin', 'bg-amber-100 text-amber-700') +
+                    nut('REMOVED', 'Gỡ tin', 'bg-red-100 text-red-700');
+            case 'HIDDEN':
+                return nut('APPROVED', 'Hiện lại', 'bg-emerald-100 text-emerald-700') +
+                    nut('REMOVED', 'Gỡ tin', 'bg-red-100 text-red-700');
+            case 'REJECTED':
+                return nut('PENDING', 'Đưa về chờ duyệt', 'bg-amber-100 text-amber-700') +
+                    nut('REMOVED', 'Gỡ tin', 'bg-red-100 text-red-700');
+            case 'REMOVED':
+                return nut('HIDDEN', 'Khôi phục dạng ẩn', 'bg-slate-100 text-slate-700');
+            default:
+                return '';
+        }
+    }
+
+    async function doiTrangThaiTin(maPhong, trangThaiMoi) {
+        const hanhDong = tenTrangThaiTin[trangThaiMoi];
+        const dongY = await xacNhanHanhDong(
+            `Chuyển tin sang “${hanhDong}”?`,
+            `Phòng #${maPhong} sẽ được cập nhật trạng thái. Lịch sử hợp đồng và hóa đơn vẫn được giữ.`,
+            `Xác nhận ${hanhDong.toLowerCase()}`,
+            trangThaiMoi === 'REMOVED' || trangThaiMoi === 'REJECTED'
+        );
+        if (!dongY) return;
+
+        try {
+            const response = await fetch(`/phong/quan-tri/${maPhong}/trang-thai?trang_thai_moi=${trangThaiMoi}`, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || 'Không thể cập nhật tin');
+            thongBao('success', 'Đã cập nhật trạng thái tin đăng');
+            await taiDanhSachPhong();
+        } catch (error) {
+            thongBao('error', error.message || 'Lỗi kết nối máy chủ');
+        }
+    }
+</script>
+{% endblock %}

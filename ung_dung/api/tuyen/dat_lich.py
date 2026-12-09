@@ -54,6 +54,11 @@ async def dat_lich_xem_phong(
     nguoi_dung: NguoiDung | None = Depends(lay_nguoi_dung_tuy_chon),
 ):
     try:
+        if nguoi_dung is not None and nguoi_dung.vai_tro != VaiTro.TENANT:
+            raise HTTPException(
+                status_code=403,
+                detail="Chủ trọ không thể đặt lịch hoặc sử dụng chức năng của người thuê",
+            )
         ma_nguoi_thue = nguoi_dung.ma_nguoi_dung if nguoi_dung else None
         return await tao_dat_lich(phien, du_lieu, ma_phong, ma_nguoi_thue)
     except ValueError as e:

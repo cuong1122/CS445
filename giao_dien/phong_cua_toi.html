@@ -1,0 +1,307 @@
+{% extends "co_ban.html" %}
+
+{% block title %}Phòng đang thuê - Trọ Xanh{% endblock %}
+
+{% block content %}
+<main class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">Phòng đang thuê</h1>
+        <p class="mt-1 text-sm text-slate-500">Thông tin phòng, hợp đồng, hóa đơn và phản hồi của bạn.</p>
+    </div>
+
+    <div id="trang-thai-tai" class="rounded-xl bg-white border border-slate-100 p-8 text-center text-slate-500">
+        Đang tải thông tin thuê phòng...
+    </div>
+
+    <div id="khong-co-hop-dong" class="hidden rounded-2xl bg-white border border-slate-100 p-8 text-center">
+        <span class="material-symbols-outlined text-5xl text-slate-300">home_work</span>
+        <h2 class="mt-3 text-lg font-bold text-slate-800">Bạn chưa có hợp đồng thuê đang hiệu lực</h2>
+        <p class="mt-1 text-sm text-slate-500">Khi chủ trọ thêm bạn vào phòng, thông tin phòng sẽ hiển thị tại đây.</p>
+        <a href="/tim-phong" class="mt-5 inline-flex rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Tìm phòng trọ</a>
+    </div>
+
+    <div id="thong-tin-thue" class="hidden space-y-6">
+        <section class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+            <article class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+                <img id="anh-phong-thue" alt="Ảnh phòng đang thuê" class="h-64 w-full object-cover bg-slate-100">
+                <div class="p-6">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 id="tieu-de-phong-thue" class="text-xl font-bold text-slate-900"></h2>
+                            <p id="dia-chi-phong-thue" class="mt-2 text-sm text-slate-500"></p>
+                        </div>
+                        <a id="xem-chi-tiet-phong" class="rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-brand hover:bg-brand-light">Chi tiết phòng</a>
+                    </div>
+                    <div class="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                        <div><p class="text-slate-500">Giá thuê</p><p id="gia-phong-thue" class="mt-1 font-bold text-brand"></p></div>
+                        <div><p class="text-slate-500">Tiền cọc</p><p id="coc-phong-thue" class="mt-1 font-semibold text-slate-800"></p></div>
+                        <div><p class="text-slate-500">Diện tích</p><p id="dien-tich-phong-thue" class="mt-1 font-semibold text-slate-800"></p></div>
+                        <div><p class="text-slate-500">Sức chứa</p><p id="suc-chua-phong-thue" class="mt-1 font-semibold text-slate-800"></p></div>
+                    </div>
+                    <div class="mt-5 border-t border-slate-100 pt-4">
+                        <h3 class="text-sm font-bold text-slate-800">Tiện ích</h3>
+                        <div id="tien-ich-phong-thue" class="mt-2 flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </article>
+
+            <article class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <h2 class="text-lg font-bold text-slate-800">Hợp đồng thuê</h2>
+                    <span id="trang-thai-hop-dong" class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"></span>
+                </div>
+                <dl class="mt-4 space-y-4 text-sm">
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Mã hợp đồng</dt><dd id="ma-hop-dong-thue" class="font-semibold text-slate-800"></dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Ngày bắt đầu</dt><dd id="ngay-bat-dau-thue" class="font-semibold text-slate-800"></dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Ngày kết thúc</dt><dd id="ngay-ket-thuc-thue" class="font-semibold text-slate-800"></dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Giá thuê chốt</dt><dd id="gia-thue-chot" class="font-semibold text-slate-800"></dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Tiền cọc chốt</dt><dd id="tien-coc-chot" class="font-semibold text-slate-800"></dd></div>
+                </dl>
+                <a href="/hop-dong-cua-toi" class="mt-6 inline-flex text-sm font-semibold text-brand hover:underline">Xem các hợp đồng khác</a>
+            </article>
+        </section>
+
+        <section class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Hóa đơn phòng thuê</h2>
+                    <p class="mt-1 text-sm text-slate-500">Hóa đơn theo hợp đồng đang hiệu lực.</p>
+                </div>
+                <a href="/hoa-don-cua-toi" class="text-sm font-semibold text-brand hover:underline">Tất cả hóa đơn</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[640px] text-left text-sm">
+                    <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-3 pr-4">Tháng</th><th class="py-3 pr-4">Tiền phòng</th><th class="py-3 pr-4">Điện, nước, phí khác</th><th class="py-3 pr-4">Tổng cộng</th><th class="py-3">Trạng thái</th></tr></thead>
+                    <tbody id="danh-sach-hoa-don" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <p id="khong-co-hoa-don" class="hidden py-6 text-center text-sm text-slate-500">Chưa có hóa đơn cho hợp đồng này.</p>
+        </section>
+
+        <section class="grid gap-6 lg:grid-cols-2">
+            <article class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-800">Phản hồi của bạn</h2>
+                <p class="mt-1 text-sm text-slate-500">Chia sẻ đánh giá về phòng thuê để chủ trọ và người thuê khác tham khảo.</p>
+                <div id="phan-hoi-hien-tai" class="mt-4"></div>
+                <form id="form-phan-hoi" class="hidden mt-4 space-y-3">
+                    <label class="block text-sm font-semibold text-slate-700" for="phan-hoi-so-sao">Mức đánh giá</label>
+                    <select id="phan-hoi-so-sao" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                        <option value="5">5 - Rất hài lòng</option>
+                        <option value="4">4 - Hài lòng</option>
+                        <option value="3">3 - Bình thường</option>
+                        <option value="2">2 - Chưa hài lòng</option>
+                        <option value="1">1 - Không hài lòng</option>
+                    </select>
+                    <label class="block text-sm font-semibold text-slate-700" for="phan-hoi-noi-dung">Nhận xét</label>
+                    <textarea id="phan-hoi-noi-dung" rows="4" maxlength="4000" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Nội dung phản hồi (không bắt buộc)"></textarea>
+                    <button id="nut-gui-phan-hoi" type="submit" class="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">Gửi phản hồi</button>
+                </form>
+            </article>
+            <article class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-800">Đánh giá về phòng</h2>
+                <div id="danh-sach-phan-hoi" class="mt-4 space-y-3">
+                    <p class="text-sm text-slate-500">Đang tải phản hồi...</p>
+                </div>
+            </article>
+        </section>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const token = localStorage.getItem('access_token');
+    let hopDongHienTai = null;
+    let phongHienTai = null;
+
+    document.addEventListener('DOMContentLoaded', taiThongTinThue);
+
+    async function taiThongTinThue() {
+        if (!token) {
+            window.location.href = '/dang-nhap';
+            return;
+        }
+        try {
+            const meRes = await fetch('/xac-thuc/toi', { headers: { 'Authorization': `Bearer ${token}` } });
+            if (!meRes.ok) throw new Error('Phiên đăng nhập không hợp lệ.');
+            const me = await meRes.json();
+            if (me.vai_tro !== 'TENANT') {
+                window.location.href = '/dashboard';
+                return;
+            }
+
+            const contractRes = await fetch('/hop-dong/nguoi-thue', { headers: { 'Authorization': `Bearer ${token}` } });
+            if (!contractRes.ok) throw new Error('Không thể tải hợp đồng thuê.');
+            const contracts = await contractRes.json();
+            hopDongHienTai = contracts.find(item => item.trang_thai === 'ACTIVE');
+            document.getElementById('trang-thai-tai').classList.add('hidden');
+            if (!hopDongHienTai) {
+                document.getElementById('khong-co-hop-dong').classList.remove('hidden');
+                return;
+            }
+
+            const [roomRes, invoicesRes, feedbackRes, roomFeedbackRes] = await Promise.all([
+                fetch(`/phong/${hopDongHienTai.ma_phong}/chi-tiet`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch('/chi-phi/nguoi-thue', { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch(`/danh-gia/hop-dong/${hopDongHienTai.ma_hop_dong}`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch(`/danh-gia/phong/${hopDongHienTai.ma_phong}`)
+            ]);
+            if (!roomRes.ok) throw new Error('Không thể tải thông tin phòng đang thuê.');
+            phongHienTai = await roomRes.json();
+            renderPhongVaHopDong();
+
+            if (invoicesRes.ok) {
+                renderHoaDon((await invoicesRes.json()).filter(item => item.ma_hop_dong === hopDongHienTai.ma_hop_dong));
+            } else {
+                document.getElementById('khong-co-hoa-don').innerText = 'Không thể tải danh sách hóa đơn.';
+                document.getElementById('khong-co-hoa-don').classList.remove('hidden');
+            }
+
+            if (feedbackRes.ok) renderPhanHoiCuaToi(await feedbackRes.json());
+            else document.getElementById('phan-hoi-hien-tai').innerText = 'Không thể tải phản hồi của bạn.';
+
+            if (roomFeedbackRes.ok) renderDanhSachPhanHoi(await roomFeedbackRes.json());
+            else document.getElementById('danh-sach-phan-hoi').innerText = 'Không thể tải đánh giá về phòng.';
+
+            document.getElementById('thong-tin-thue').classList.remove('hidden');
+        } catch (error) {
+            document.getElementById('trang-thai-tai').innerText = error.message || 'Không thể tải thông tin thuê phòng.';
+        }
+    }
+
+    function dinhDangTien(giaTri) {
+        return `${new Intl.NumberFormat('vi-VN').format(giaTri || 0)} đ`;
+    }
+
+    function dinhDangNgay(ngay) {
+        if (!ngay) return 'Không thời hạn';
+        const [year, month, day] = ngay.split('-').map(Number);
+        return new Date(year, month - 1, day).toLocaleDateString('vi-VN');
+    }
+
+    function ngayHienTai() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function renderPhongVaHopDong() {
+        document.getElementById('anh-phong-thue').src = phongHienTai.danh_sach_anh[0] || 'https://placehold.co/800x600/e2e8f0/64748b?text=Chua+Co+Anh';
+        document.getElementById('tieu-de-phong-thue').innerText = phongHienTai.tieu_de;
+        document.getElementById('dia-chi-phong-thue').innerText = phongHienTai.dia_chi;
+        document.getElementById('xem-chi-tiet-phong').href = `/phong-chi-tiet/${phongHienTai.ma_phong}`;
+        document.getElementById('gia-phong-thue').innerText = dinhDangTien(phongHienTai.gia_thue);
+        document.getElementById('coc-phong-thue').innerText = dinhDangTien(phongHienTai.tien_coc);
+        document.getElementById('dien-tich-phong-thue').innerText = `${phongHienTai.dien_tich_m2} m²`;
+        document.getElementById('suc-chua-phong-thue').innerText = phongHienTai.so_nguoi_toi_da ? `${phongHienTai.so_nguoi_toi_da} người` : 'Chưa cập nhật';
+
+        const amenities = document.getElementById('tien-ich-phong-thue');
+        amenities.innerHTML = '';
+        if (!phongHienTai.tien_ichs.length) {
+            amenities.innerText = 'Chưa có tiện ích được cập nhật.';
+        } else {
+            phongHienTai.tien_ichs.forEach(item => {
+                const badge = document.createElement('span');
+                badge.className = 'rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-700';
+                badge.textContent = item.ten;
+                amenities.append(badge);
+            });
+        }
+
+        document.getElementById('trang-thai-hop-dong').innerText = hopDongHienTai.trang_thai === 'ACTIVE' ? 'Đang hiệu lực' : hopDongHienTai.trang_thai;
+        document.getElementById('ma-hop-dong-thue').innerText = `#${hopDongHienTai.ma_hop_dong}`;
+        document.getElementById('ngay-bat-dau-thue').innerText = dinhDangNgay(hopDongHienTai.ngay_bat_dau);
+        document.getElementById('ngay-ket-thuc-thue').innerText = dinhDangNgay(hopDongHienTai.ngay_ket_thuc);
+        document.getElementById('gia-thue-chot').innerText = dinhDangTien(hopDongHienTai.gia_thue_chot);
+        document.getElementById('tien-coc-chot').innerText = dinhDangTien(hopDongHienTai.tien_coc_chot);
+    }
+
+    function renderHoaDon(hoaDon) {
+        const tbody = document.getElementById('danh-sach-hoa-don');
+        tbody.innerHTML = '';
+        document.getElementById('khong-co-hoa-don').classList.toggle('hidden', hoaDon.length > 0);
+        hoaDon.forEach(item => {
+            const row = document.createElement('tr');
+            const cells = [
+                new Date(`${item.thang_tinh_phi}T00:00:00`).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' }),
+                dinhDangTien(item.tien_phong),
+                dinhDangTien(Number(item.tien_dien) + Number(item.tien_nuoc) + Number(item.phi_khac)),
+                dinhDangTien(item.tong_tien),
+                item.trang_thai_thanh_toan === 'PAID' ? 'Đã thanh toán' : item.trang_thai_thanh_toan === 'PENDING_CONFIRMATION' ? 'Chờ xác nhận' : 'Chưa thanh toán'
+            ];
+            cells.forEach(value => {
+                const cell = document.createElement('td');
+                cell.className = 'py-3 pr-4 text-slate-700';
+                cell.textContent = value;
+                row.append(cell);
+            });
+            tbody.append(row);
+        });
+    }
+
+    function renderPhanHoiCuaToi(phanHoi) {
+        const box = document.getElementById('phan-hoi-hien-tai');
+        const form = document.getElementById('form-phan-hoi');
+        if (phanHoi) {
+            const trangThai = phanHoi.trang_thai === 'VISIBLE' ? 'Đã đăng' : phanHoi.trang_thai === 'HIDDEN' ? 'Đang được chủ trọ kiểm tra' : 'Đã bị gỡ';
+            box.innerText = `${'★'.repeat(phanHoi.so_sao)}${'☆'.repeat(5 - phanHoi.so_sao)} · ${trangThai}${phanHoi.nhan_xet ? `\n${phanHoi.nhan_xet}` : ''}`;
+            box.className = 'mt-4 whitespace-pre-line rounded-xl bg-slate-50 p-4 text-sm text-slate-700';
+            form.classList.add('hidden');
+        } else if (hopDongHienTai.ngay_bat_dau <= ngayHienTai()) {
+            box.innerText = 'Bạn chưa gửi phản hồi cho phòng này.';
+            form.classList.remove('hidden');
+        } else {
+            box.innerText = 'Bạn có thể gửi phản hồi sau ngày bắt đầu hợp đồng.';
+        }
+    }
+
+    function renderDanhSachPhanHoi(phanHoi) {
+        const box = document.getElementById('danh-sach-phan-hoi');
+        box.innerHTML = '';
+        if (!phanHoi.length) {
+            box.innerText = 'Chưa có đánh giá nào cho phòng này.';
+            return;
+        }
+        phanHoi.forEach(item => {
+            const article = document.createElement('article');
+            article.className = 'rounded-xl bg-slate-50 p-4';
+            const title = document.createElement('p');
+            title.className = 'font-semibold text-amber-500';
+            title.textContent = `${'★'.repeat(item.so_sao)}${'☆'.repeat(5 - item.so_sao)}`;
+            const comment = document.createElement('p');
+            comment.className = 'mt-1 whitespace-pre-line text-sm text-slate-700';
+            comment.textContent = item.nhan_xet || 'Không có nhận xét.';
+            const author = document.createElement('p');
+            author.className = 'mt-2 text-xs text-slate-500';
+            author.textContent = `${item.ten_nguoi_danh_gia || 'Người thuê'} · ${new Date(item.ngay_tao).toLocaleDateString('vi-VN')}`;
+            article.append(title, comment, author);
+            box.append(article);
+        });
+    }
+
+    document.getElementById('form-phan-hoi').addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = document.getElementById('nut-gui-phan-hoi');
+        button.disabled = true;
+        try {
+            const response = await fetch('/danh-gia/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({
+                    ma_hop_dong: hopDongHienTai.ma_hop_dong,
+                    so_sao: Number(document.getElementById('phan-hoi-so-sao').value),
+                    nhan_xet: document.getElementById('phan-hoi-noi-dung').value.trim() || null
+                })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.detail || 'Không thể gửi phản hồi.');
+            renderPhanHoiCuaToi(result);
+            const reviewsRes = await fetch(`/danh-gia/phong/${phongHienTai.ma_phong}`);
+            if (reviewsRes.ok) renderDanhSachPhanHoi(await reviewsRes.json());
+        } catch (error) {
+            document.getElementById('phan-hoi-hien-tai').innerText = error.message || 'Không thể gửi phản hồi.';
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

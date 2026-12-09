@@ -1,4 +1,4 @@
-from sqlalchemy import select, delete
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from ung_dung.co_so_du_lieu.mo_hinh import YeuThich, Phong, TrangThaiTinDang
@@ -42,7 +42,10 @@ async def lay_danh_sach_phong_yeu_thich(
         select(Phong)
         .join(YeuThich, YeuThich.ma_phong == Phong.ma_phong)
         .options(selectinload(Phong.danh_sach_anh))
-        .where(YeuThich.ma_nguoi_thue == ma_nguoi_dung)
+        .where(
+            YeuThich.ma_nguoi_thue == ma_nguoi_dung,
+            Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+        )
         .order_by(YeuThich.ngay_tao.desc())
     )
     danh_sach_phong = list(ket_qua.scalars().all())
@@ -52,6 +55,30 @@ async def lay_danh_sach_phong_yeu_thich(
 
     for p in danh_sach_phong:
         p.anh_chinh = chon_anh_chinh(p)
+
+    return danh_sach_phong
+
+
+async def lay_danh_sach_phong_yeu_thich_khach(
+    phien: AsyncSession, danh_sach_ma_phong: list[int]
+) -> list[Phong]:
+    if not danh_sach_ma_phong:
+        return []
+
+    ket_qua = await phien.execute(
+        select(Phong)
+        .options(selectinload(Phong.danh_sach_anh))
+        .where(
+            Phong.ma_phong.in_(set(danh_sach_ma_phong)),
+            Phong.trang_thai_tin_dang == TrangThaiTinDang.APPROVED,
+        )
+    )
+    danh_sach_phong = list(ket_qua.scalars().all())
+
+    from ung_dung.thao_tac.phong import chon_anh_chinh
+
+    for phong in danh_sach_phong:
+        phong.anh_chinh = chon_anh_chinh(phong)
 
     return danh_sach_phong
 

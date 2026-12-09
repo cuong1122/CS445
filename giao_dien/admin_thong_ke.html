@@ -1,111 +1,62 @@
 {% extends "co_ban.html" %}
 
-{% block title %}Thống kê hệ thống - Admin{% endblock %}
+{% block title %}Thống kê khu vực - Admin{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto w-full px-6 py-10">
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Báo cáo & Thống kê</h1>
-        <p class="text-sm text-slate-500 mt-1">Tổng quan hoạt động của hệ thống Trọ Xanh</p>
-    </div>
+<main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-10">
+    <header class="mb-8">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Thống kê theo khu vực</h1>
+        <p class="mt-2 text-sm text-slate-500">So sánh số phòng trọ, người đang thuê và phòng còn trống ở từng khu vực.</p>
+    </header>
 
-    <!-- Loading State -->
     <div id="loading" class="flex justify-center py-20">
         <span class="material-symbols-outlined animate-spin text-4xl text-brand">sync</span>
     </div>
+    <div id="error-state" class="hidden rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700"></div>
+    <div id="dashboard-content" class="hidden space-y-6">
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm text-slate-500">Khu vực thống kê</p>
+                <p id="total-areas" class="mt-2 text-3xl font-bold text-slate-800">0</p>
+            </article>
+            <article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm text-slate-500">Tổng phòng trọ</p>
+                <p id="total-rooms" class="mt-2 text-3xl font-bold text-slate-800">0</p>
+            </article>
+            <article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm text-slate-500">Người đang thuê</p>
+                <p id="total-tenants" class="mt-2 text-3xl font-bold text-slate-800">0</p>
+            </article>
+            <article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm text-slate-500">Phòng còn trống</p>
+                <p id="total-vacant" class="mt-2 text-3xl font-bold text-emerald-600">0</p>
+            </article>
+        </section>
 
-    <!-- Nội dung chính (Ẩn lúc đầu) -->
-    <div id="noi-dung" class="hidden space-y-6">
-        
-        <!-- Hàng 1: Doanh thu -->
-        <div class="bg-gradient-to-r from-brand to-sky-400 rounded-2xl p-8 text-white shadow-lg relative overflow-hidden flex justify-between items-center">
-            <div class="relative z-10">
-                <p class="text-sky-100 font-medium mb-1 flex items-center gap-2">
-                    <span class="material-symbols-outlined">payments</span> Tổng Doanh Thu (Đã thu)
-                </p>
-                <h2 class="text-4xl font-bold tracking-tight" id="tk-doanh-thu">0 đ</h2>
+        <section class="grid grid-cols-1 gap-6">
+            <article class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <h2 class="mb-5 text-lg font-bold text-slate-800">Biểu đồ số phòng trọ theo khu vực</h2>
+                <div id="chart-rooms" class="overflow-x-auto"></div>
+            </article>
+            <article class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <h2 class="mb-5 text-lg font-bold text-slate-800">Biểu đồ người đang thuê theo khu vực</h2>
+                <div id="chart-tenants" class="overflow-x-auto"></div>
+            </article>
+            <article class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <h2 class="mb-5 text-lg font-bold text-slate-800">Biểu đồ phòng còn trống theo khu vực</h2>
+                <div id="chart-vacant" class="overflow-x-auto"></div>
+            </article>
+        </section>
+
+        <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+            <div>
+                <h2 class="font-bold text-slate-800">Quản lý tài khoản</h2>
+                <p class="mt-1 text-sm text-slate-500">Xem và quản lý trạng thái các tài khoản trong hệ thống.</p>
             </div>
-            <span class="material-symbols-outlined absolute -right-6 -bottom-10 text-[150px] opacity-20">account_balance_wallet</span>
-        </div>
-
-        <!-- Hàng 2: Các thẻ số liệu -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            
-            <!-- Thẻ Người Dùng -->
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-slate-500 mb-1">Tổng Người Dùng</p>
-                        <h3 class="text-3xl font-bold text-slate-800" id="tk-nguoi-dung">0</h3>
-                    </div>
-                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-500 flex items-center justify-center">
-                        <span class="material-symbols-outlined text-[24px]">group</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Thẻ Phòng Trọ -->
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-slate-500 mb-1">Tổng Số Phòng</p>
-                        <h3 class="text-3xl font-bold text-slate-800" id="tk-phong">0</h3>
-                    </div>
-                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center">
-                        <span class="material-symbols-outlined text-[24px]">apartment</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Thẻ Tin Chờ Duyệt -->
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-slate-500 mb-1">Tin Chờ Duyệt</p>
-                        <h3 class="text-3xl font-bold text-amber-500" id="tk-cho-duyet">0</h3>
-                    </div>
-                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
-                        <span class="material-symbols-outlined text-[24px]">pending_actions</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Thẻ Lịch Hẹn -->
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-slate-500 mb-1">Lịch Hẹn Mới</p>
-                        <h3 class="text-3xl font-bold text-purple-500" id="tk-lich-hen">0</h3>
-                    </div>
-                    <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-500 flex items-center justify-center">
-                        <span class="material-symbols-outlined text-[24px]">event</span>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Hàng 3: Lối tắt quản lý -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex items-center justify-between">
-                <div>
-                    <h4 class="font-bold text-slate-800 text-lg">Cần duyệt tin đăng mới?</h4>
-                    <p class="text-sm text-slate-500 mt-1">Có <span id="tk-text-cho-duyet" class="font-bold text-amber-500">0</span> tin đang chờ bạn xử lý.</p>
-                </div>
-                <a href="/admin-duyet-tin" class="px-5 py-2.5 bg-brand-light text-brand font-semibold rounded-xl hover:bg-brand hover:text-white transition">Đi tới</a>
-            </div>
-
-            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex items-center justify-between">
-                <div>
-                    <h4 class="font-bold text-slate-800 text-lg">Quản lý người dùng</h4>
-                    <p class="text-sm text-slate-500 mt-1">Kiểm tra hoạt động của <span id="tk-text-nguoi-dung" class="font-bold text-blue-500">0</span> tài khoản.</p>
-                </div>
-                <a href="/quan-ly-tai-khoan" class="px-5 py-2.5 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition">Đi tới</a>
-            </div>
-        </div>
-
+            <a href="/quan-ly-tai-khoan" class="rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:opacity-90">Đi tới quản lý tài khoản</a>
+        </section>
     </div>
-</div>
+</main>
 {% endblock %}
 
 {% block extra_js %}
@@ -113,40 +64,80 @@
     const token = localStorage.getItem('access_token');
     if (!token) window.location.href = '/dang-nhap';
 
-    document.addEventListener("DOMContentLoaded", async () => {
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+
+    function renderChart(elementId, regions, field, color) {
+        const container = document.getElementById(elementId);
+        const ranked = [...regions].sort((a, b) => b[field] - a[field]);
+        if (!ranked.length) {
+            container.innerHTML = '<p class="text-sm text-slate-500">Chưa có dữ liệu khu vực.</p>';
+            return;
+        }
+        const values = ranked.map(region => Math.max(0, Number(region[field]) || 0));
+        const maximum = Math.max(1, ...values);
+        const plotX = 142;
+        const plotWidth = 430;
+        const chartWidth = 680;
+        const rowHeight = 38;
+        const top = 18;
+        const chartHeight = top + ranked.length * rowHeight + 42;
+        const tickStep = Math.max(1, Math.ceil(maximum / 4));
+        const ticks = [];
+        for (let tick = 0; tick < maximum; tick += tickStep) ticks.push(tick);
+        ticks.push(maximum);
+
+        const grid = ticks.map(tick => {
+            const x = plotX + (tick / maximum) * plotWidth;
+            return `<line x1="${x}" y1="${top - 8}" x2="${x}" y2="${chartHeight - 34}" stroke="#e2e8f0" stroke-width="1"/>
+                <text x="${x}" y="${chartHeight - 10}" text-anchor="middle" fill="#64748b" font-size="12">${tick.toLocaleString('vi-VN')}</text>`;
+        }).join('');
+        const bars = ranked.map((region, index) => {
+            const value = values[index];
+            const y = top + index * rowHeight;
+            const barWidth = (value / maximum) * plotWidth;
+            return `<g>
+                <title>${escapeHtml(region.ten_khu_vuc)}: ${value.toLocaleString('vi-VN')}</title>
+                <text x="${plotX - 12}" y="${y + 17}" text-anchor="end" fill="#334155" font-size="13">${escapeHtml(region.ten_khu_vuc)}</text>
+                <rect x="${plotX}" y="${y + 3}" width="${barWidth}" height="22" rx="5" fill="${color}"/>
+                <text x="${plotX + barWidth + 8}" y="${y + 19}" fill="#0f172a" font-size="13" font-weight="600">${value.toLocaleString('vi-VN')}</text>
+            </g>`;
+        }).join('');
+
+        container.innerHTML = `<svg class="w-full min-w-[320px]" viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${escapeHtml(container.previousElementSibling.textContent)}">
+            ${grid}${bars}
+        </svg>`;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
         try {
-            const res = await fetch('/thong-ke/tong-quan', {
+            const response = await fetch('/thong-ke/khu-vuc', {
                 headers: { 'Authorization': 'Bearer ' + token }
             });
-
-            if (!res.ok) {
-                alert("Bạn không có quyền truy cập trang này!");
-                window.location.href = '/dashboard';
-                return;
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403) {
+                    alert('Bạn không có quyền truy cập trang này!');
+                    window.location.href = '/dashboard';
+                    return;
+                }
+                throw new Error('Không thể tải thống kê khu vực.');
             }
-
-            const data = await res.json();
-
-            // Điền số liệu
-            document.getElementById('tk-nguoi-dung').innerText = data.tong_nguoi_dung;
-            document.getElementById('tk-phong').innerText = data.tong_phong;
-            document.getElementById('tk-cho-duyet').innerText = data.tin_cho_duyet;
-            document.getElementById('tk-lich-hen').innerText = data.lich_hen_cho;
-            
-            document.getElementById('tk-text-cho-duyet').innerText = data.tin_cho_duyet;
-            document.getElementById('tk-text-nguoi-dung').innerText = data.tong_nguoi_dung;
-
-            // Format tiền tệ
-            const doanhThu = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(data.tong_doanh_thu);
-            document.getElementById('tk-doanh-thu').innerText = doanhThu;
-
-            // Hiện nội dung
+            const regions = await response.json();
+            document.getElementById('total-areas').textContent = regions.length.toLocaleString('vi-VN');
+            document.getElementById('total-rooms').textContent = regions.reduce((sum, item) => sum + item.tong_phong, 0).toLocaleString('vi-VN');
+            document.getElementById('total-tenants').textContent = regions.reduce((sum, item) => sum + item.nguoi_thue_dang_o, 0).toLocaleString('vi-VN');
+            document.getElementById('total-vacant').textContent = regions.reduce((sum, item) => sum + item.phong_con_trong, 0).toLocaleString('vi-VN');
+            renderChart('chart-rooms', regions, 'tong_phong', '#0284c7');
+            renderChart('chart-tenants', regions, 'nguoi_thue_dang_o', '#3b82f6');
+            renderChart('chart-vacant', regions, 'phong_con_trong', '#10b981');
             document.getElementById('loading').classList.add('hidden');
-            document.getElementById('noi-dung').classList.remove('hidden');
-
+            document.getElementById('dashboard-content').classList.remove('hidden');
         } catch (error) {
-            console.error("Lỗi lấy thống kê:", error);
-            thongBao('error', 'Lỗi kết nối server!');
+            document.getElementById('loading').classList.add('hidden');
+            const errorState = document.getElementById('error-state');
+            errorState.textContent = error.message || 'Lỗi kết nối server.';
+            errorState.classList.remove('hidden');
         }
     });
 </script>

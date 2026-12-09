@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 from sqlalchemy import text
 from ung_dung.co_so_du_lieu.ket_noi import PhienLamViec, engine
 from ung_dung.thao_tac.danh_muc import dong_bo_khu_vuc_da_nang
@@ -17,6 +17,7 @@ from ung_dung.api.tuyen.quan_tri import router as router_quan_tri
 from ung_dung.api.tuyen.yeu_thich import router as router_yeu_thich
 from ung_dung.api.tuyen.danh_gia import router as router_danh_gia
 from ung_dung.api.tuyen.thong_ke import router as router_thong_ke
+from ung_dung.api.tuyen.phan_hoi import router as router_phan_hoi
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -30,8 +31,119 @@ async def lifespan(app: FastAPI):
             )
             await conn.execute(
                 text(
+                    "ALTER TABLE phong "
+                    "ADD COLUMN IF NOT EXISTS ten_phong VARCHAR(200) NOT NULL DEFAULT '';"
+                )
+            )
+            await conn.execute(
+                text("UPDATE phong SET ten_phong = tieu_de WHERE ten_phong = '';")
+            )
+            await conn.execute(
+                text(
                     "ALTER TYPE trang_thai_dat_lich_enum "
                     "ADD VALUE IF NOT EXISTS 'CANCELLED';"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE chi_phi "
+                    "ADD COLUMN IF NOT EXISTS trang_thai_thanh_toan "
+                    "VARCHAR(24) NOT NULL DEFAULT 'UNPAID';"
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS phan_hoi_phong (
+                        ma_phan_hoi BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                        ma_hop_dong BIGINT NOT NULL
+                            REFERENCES hop_dong(ma_hop_dong),
+                        noi_dung TEXT NOT NULL,
+                        duong_dan_anh VARCHAR(512),
+                        trang_thai VARCHAR(24) NOT NULL DEFAULT 'NEW',
+                        ngay_tao TIMESTAMP NOT NULL DEFAULT now(),
+                        ngay_cap_nhat TIMESTAMP NOT NULL DEFAULT now()
+                    );
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE phan_hoi_phong "
+                    "ADD COLUMN IF NOT EXISTS ma_hop_dong BIGINT "
+                    "REFERENCES hop_dong(ma_hop_dong);"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE phan_hoi_phong "
+                    "ADD COLUMN IF NOT EXISTS noi_dung TEXT;"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE phan_hoi_phong "
+                    "ADD COLUMN IF NOT EXISTS duong_dan_anh VARCHAR(512);"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE phan_hoi_phong "
+                    "ADD COLUMN IF NOT EXISTS trang_thai "
+                    "VARCHAR(24) NOT NULL DEFAULT 'NEW';"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE phan_hoi_phong "
+                    "ADD COLUMN IF NOT EXISTS ngay_tao "
+                    "TIMESTAMP NOT NULL DEFAULT now();"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE phan_hoi_phong "
+                    "ADD COLUMN IF NOT EXISTS ngay_cap_nhat "
+                    "TIMESTAMP NOT NULL DEFAULT now();"
+                )
+            )
+            await conn.execute(
+                text(
+                    """
+                    DO $$
+                    BEGIN
+                        IF EXISTS (
+                            SELECT 1 FROM information_schema.columns
+                            WHERE table_schema = current_schema()
+                              AND table_name = 'phan_hoi_phong'
+                              AND column_name = 'ma_phong'
+                        ) THEN
+                            ALTER TABLE phan_hoi_phong
+                                ALTER COLUMN ma_phong DROP NOT NULL;
+                        END IF;
+                        IF EXISTS (
+                            SELECT 1 FROM information_schema.columns
+                            WHERE table_schema = current_schema()
+                              AND table_name = 'phan_hoi_phong'
+                              AND column_name = 'ma_nguoi_gui'
+                        ) THEN
+                            ALTER TABLE phan_hoi_phong
+                                ALTER COLUMN ma_nguoi_gui DROP NOT NULL;
+                        END IF;
+                    END $$;
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_phan_hoi_phong_hop_dong "
+                    "ON phan_hoi_phong (ma_hop_dong);"
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_phan_hoi_phong_trang_thai "
+                    "ON phan_hoi_phong (trang_thai, ngay_tao);"
                 )
             )
         async with PhienLamViec() as phien:
@@ -65,6 +177,7 @@ ung_dung.include_router(router_xac_thuc)
 ung_dung.include_router(router_hop_dong)
 ung_dung.include_router(router_danh_gia)
 ung_dung.include_router(router_thong_ke)
+ung_dung.include_router(router_phan_hoi)
 
 # --- CÁC ROUTE GIAO DIỆN ---
 
@@ -84,9 +197,10 @@ async def giao_dien_quan_ly_phong(request: Request):
 
 
 @ung_dung.get("/", response_class=HTMLResponse)
-async def trang_chu():
-    # Chuyển hướng về trang Tìm phòng thay vì Đăng nhập
-    return RedirectResponse(url="/tim-phong")
+async def trang_chu(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="tim_phong.html", context={}
+    )
 
 
 @ung_dung.get("/dang-nhap", response_class=HTMLResponse)
@@ -113,6 +227,13 @@ async def giao_dien_dashboard(request: Request):
 async def giao_dien_admin_duyet_tin(request: Request):
     return giao_dien.TemplateResponse(
         request=request, name="admin_duyet_tin.html", context={}
+    )
+
+
+@ung_dung.get("/admin-quan-ly-phong", response_class=HTMLResponse)
+async def giao_dien_admin_quan_ly_phong(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="admin_quan_ly_phong.html", context={}
     )
 
 
@@ -148,6 +269,20 @@ async def giao_dien_hop_dong(request: Request):
 async def giao_dien_hop_dong_cua_toi(request: Request):
     return giao_dien.TemplateResponse(
         request=request, name="hop_dong_cua_toi.html", context={}
+    )
+
+
+@ung_dung.get("/phong-cua-toi", response_class=HTMLResponse)
+async def giao_dien_phong_cua_toi(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="phong_cua_toi.html", context={}
+    )
+
+
+@ung_dung.get("/phan-hoi-cua-toi", response_class=HTMLResponse)
+async def giao_dien_phan_hoi_cua_toi(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="phan_hoi_cua_toi.html", context={}
     )
 
 
@@ -204,4 +339,18 @@ async def view_admin_thong_ke(request: Request):
 async def view_admin_danh_muc(request: Request):
     return giao_dien.TemplateResponse(
         request=request, name="admin_quan_ly_danh_muc.html", context={}
+    )
+
+
+@ung_dung.get("/quan-ly-tai-khoan", response_class=HTMLResponse)
+async def view_quan_ly_tai_khoan(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="quan_ly_tai_khoan.html", context={}
+    )
+
+
+@ung_dung.get("/quan-ly-phan-hoi", response_class=HTMLResponse)
+async def view_quan_ly_phan_hoi(request: Request):
+    return giao_dien.TemplateResponse(
+        request=request, name="quan_ly_phan_hoi.html", context={}
     )

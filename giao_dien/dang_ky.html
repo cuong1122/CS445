@@ -67,7 +67,9 @@
                         Số điện thoại <span class="text-red-500">*</span>
                     </label>
                     <div class="relative">
-                        <input id="reg-sdt" required minlength="10" maxlength="15" type="tel"
+                        <input id="reg-sdt" required minlength="10" maxlength="10" type="tel"
+                               pattern="0(3|5|7|8|9)[0-9]{8}" inputmode="numeric"
+                               title="Nhập đúng 10 chữ số, bắt đầu bằng 0 (VD: 0912345678)"
                                class="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 pl-3.5 pr-10 text-sm focus:bg-white focus:ring-2 focus:ring-brand-light focus:border-brand transition">
                         <span class="material-symbols-outlined text-slate-400 text-[18px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">call</span>
                     </div>

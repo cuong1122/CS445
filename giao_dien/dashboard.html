@@ -4,78 +4,147 @@
 
 {% block header %}{% endblock %} {# Ẩn header mặc định để dùng layout riêng #}
 
+{% block extra_css %}
+<style>
+    #dashboard-sidebar {
+        flex: 0 0 16rem;
+        transition: width 200ms ease, flex-basis 200ms ease;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] {
+        width: 5rem;
+        flex-basis: 5rem;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .sidebar-brand {
+        gap: 0.125rem;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .sidebar-brand-link {
+        gap: 0.125rem;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .brand-mark {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .brand-name,
+    #dashboard-sidebar[data-collapsed="true"] .menu-section-title,
+    #dashboard-sidebar[data-collapsed="true"] .menu-label {
+        display: none;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .menu-link,
+    #dashboard-sidebar[data-collapsed="true"] .sidebar-logout {
+        justify-content: center;
+        gap: 0;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .sidebar-toggle {
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .sidebar-toggle .material-symbols-outlined {
+        font-size: 19px;
+    }
+
+    #dashboard-sidebar[data-collapsed="true"] .sidebar-logout-wrap {
+        padding: 0.75rem;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="flex h-screen bg-slate-50 overflow-hidden w-full">
     
     <!-- SIDEBAR (Cột trái) -->
-    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col shadow-sm z-20">
-        <div class="h-20 flex items-center px-6 border-b border-slate-100">
-            <a href="/" class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-brand rounded-xl flex items-center justify-center text-white">
+    <aside id="dashboard-sidebar" data-collapsed="false" class="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col shadow-sm z-20">
+        <div class="sidebar-brand h-20 flex items-center justify-between gap-2 px-6 border-b border-slate-100">
+            <a href="/dashboard" title="Trọ Xanh" class="sidebar-brand-link flex items-center gap-3 min-w-0">
+                <div class="brand-mark w-10 h-10 shrink-0 bg-brand rounded-xl flex items-center justify-center text-white">
                     <span class="material-symbols-outlined text-[24px]">home_work</span>
                 </div>
-                <span class="text-xl font-bold text-slate-900">Trọ Xanh</span>
+                <span class="brand-name text-xl font-bold text-slate-900">Trọ Xanh</span>
             </a>
+            <button id="sidebar-toggle" type="button" aria-label="Thu gọn menu" aria-expanded="true" title="Thu gọn menu"
+                class="sidebar-toggle shrink-0 w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand transition-colors">
+                <span id="sidebar-toggle-icon" class="material-symbols-outlined">menu_open</span>
+            </button>
         </div>
 
         <nav class="flex-1 py-6 px-4 space-y-1 overflow-y-auto">
-            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 px-2">Menu chính</div>
+            <div class="menu-section-title text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 px-2">Menu chính</div>
             
-            <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                <span class="material-symbols-outlined text-[20px]">home</span> Trang chủ
+            <a href="/dashboard" aria-label="Trang chủ" title="Trang chủ" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                <span aria-hidden="true" class="material-symbols-outlined text-[20px]">home</span><span class="menu-label">Trang chủ</span>
             </a>
             
             <div id="menu-tenant" class="hidden space-y-1">
-                <a href="/tim-phong" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">search</span> Tìm phòng trọ
+                <a href="/phong-cua-toi" aria-label="Phòng đang thuê" title="Phòng đang thuê" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">home_work</span><span class="menu-label">Phòng đang thuê</span>
                 </a>
-                <a href="/lich-hen-cua-toi" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">calendar_month</span> Lịch hẹn của tôi
+                <a href="/tim-phong" aria-label="Tìm phòng trọ" title="Tìm phòng trọ" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">search</span><span class="menu-label">Tìm phòng trọ</span>
                 </a>
-                <a href="/hoa-don-cua-toi" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">receipt</span> Hóa đơn tiền phòng
+                <a href="/lich-hen-cua-toi" aria-label="Lịch hẹn của tôi" title="Lịch hẹn của tôi" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">calendar_month</span><span class="menu-label">Lịch hẹn của tôi</span>
+                </a>
+                <a href="/hoa-don-cua-toi" aria-label="Hóa đơn tiền phòng" title="Hóa đơn tiền phòng" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">receipt</span><span class="menu-label">Hóa đơn tiền phòng</span>
+                </a>
+                <a href="/phan-hoi-cua-toi" aria-label="Báo sự cố phòng" title="Báo sự cố phòng" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">build</span><span class="menu-label">Báo sự cố phòng</span>
                 </a>
             </div>
 
             <div id="menu-landlord" class="hidden space-y-1">
-                <a href="/quan-ly-phong" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">meeting_room</span> Quản lý phòng
+                <a href="/quan-ly-phong" aria-label="Quản lý phòng" title="Quản lý phòng" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">meeting_room</span><span class="menu-label">Quản lý phòng</span>
                 </a>
-                <a href="/quan-ly-lich-hen" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">event_available</span> Duyệt lịch hẹn
+                <a href="/quan-ly-lich-hen" aria-label="Duyệt lịch hẹn" title="Duyệt lịch hẹn" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">event_available</span><span class="menu-label">Duyệt lịch hẹn</span>
                 </a>
-                <a href="/quan-ly-hop-dong" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">contract</span> Quản lý hợp đồng
+                <a href="/quan-ly-hop-dong" aria-label="Quản lý hợp đồng" title="Quản lý hợp đồng" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">contract</span><span class="menu-label">Quản lý hợp đồng</span>
                 </a>
-                <a href="/quan-ly-chi-phi" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">payments</span> Tính tiền hàng tháng
+                <a href="/quan-ly-chi-phi" aria-label="Tính tiền hàng tháng" title="Tính tiền hàng tháng" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">payments</span><span class="menu-label">Tính tiền hàng tháng</span>
+                </a>
+                <a href="/quan-ly-phan-hoi" aria-label="Phản hồi sự cố" title="Phản hồi sự cố" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">build</span><span class="menu-label">Phản hồi sự cố</span>
                 </a>
             </div>
 
             <div id="menu-admin" class="hidden space-y-1">
-                    <a href="/admin-quan-ly-danh-muc" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-        <span class="material-symbols-outlined text-[20px]">category</span> Quản lý danh mục
-    </a>
-
-                 <a href="/admin-thong-ke" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-        <span class="material-symbols-outlined text-[20px]">bar_chart</span> Báo cáo thống kê
-    </a>
-    
-    <a href="/admin-duyet-tin" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-        <span class="material-symbols-outlined text-[20px]">fact_check</span> Duyệt tin đăng
-    </a>
-    <a href="/quan-ly-tai-khoan" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-        <span class="material-symbols-outlined text-[20px]">group</span> Quản lý tài khoản
-    </a>
-    <a href="/admin-quan-ly-danh-gia" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
-        <span class="material-symbols-outlined text-[20px]">star</span> Quản lý đánh giá
-    </a>
+                <a href="/admin-quan-ly-danh-muc" aria-label="Quản lý danh mục" title="Quản lý danh mục" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">category</span><span class="menu-label">Quản lý danh mục</span>
+                </a>
+                <a href="/admin-thong-ke" aria-label="Báo cáo thống kê" title="Báo cáo thống kê" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">bar_chart</span><span class="menu-label">Báo cáo thống kê</span>
+                </a>
+                <a href="/admin-duyet-tin" aria-label="Duyệt tin đăng" title="Duyệt tin đăng" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">fact_check</span><span class="menu-label">Duyệt tin đăng</span>
+                </a>
+                <a href="/admin-quan-ly-phong" aria-label="Quản lý tin/phòng" title="Quản lý tin/phòng" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">apartment</span><span class="menu-label">Quản lý tin/phòng</span>
+                </a>
+                <a href="/quan-ly-tai-khoan" aria-label="Quản lý tài khoản" title="Quản lý tài khoản" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">group</span><span class="menu-label">Quản lý tài khoản</span>
+                </a>
+                <a href="/admin-quan-ly-danh-gia" aria-label="Quản lý đánh giá" title="Quản lý đánh giá" class="menu-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-brand-light hover:text-brand font-medium transition-colors">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">star</span><span class="menu-label">Quản lý đánh giá</span>
+                </a>
             </div>
         </nav>
 
-        <div class="p-4 border-t border-slate-100">
-            <button onclick="dangXuat()" class="flex items-center w-full gap-3 px-3 py-2.5 rounded-lg text-red-600 hover:bg-red-50 font-medium transition-colors">
-                <span class="material-symbols-outlined text-[20px]">logout</span> Đăng xuất
+        <div class="sidebar-logout-wrap p-4 border-t border-slate-100">
+            <button type="button" onclick="dangXuatNhanh()" title="Đăng xuất" aria-label="Đăng xuất" class="sidebar-logout flex items-center w-full gap-3 px-3 py-2.5 rounded-lg text-red-600 hover:bg-red-50 font-medium transition-colors">
+                <span aria-hidden="true" class="material-symbols-outlined text-[20px]">logout</span><span class="menu-label">Đăng xuất</span>
             </button>
         </div>
     </aside>
@@ -95,6 +164,11 @@
                         <span class="material-symbols-outlined">person</span>
                     </div>
                 </a>
+                <button type="button" onclick="dangXuatNhanh()" title="Đăng xuất" aria-label="Đăng xuất"
+                    class="inline-flex items-center gap-2 rounded-xl border border-red-100 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50">
+                    <span aria-hidden="true" class="material-symbols-outlined text-[20px]">logout</span>
+                    <span class="hidden sm:inline">Đăng xuất</span>
+                </button>
             </div>
         </header>
 
@@ -123,6 +197,26 @@
 <script>
     const token = localStorage.getItem('access_token');
     if (!token) window.location.href = '/dang-nhap';
+
+    const sidebar = document.getElementById('dashboard-sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarToggleIcon = document.getElementById('sidebar-toggle-icon');
+
+    function setSidebarCollapsed(collapsed, persist = true) {
+        sidebar.dataset.collapsed = String(collapsed);
+        sidebarToggleIcon.textContent = collapsed ? 'menu' : 'menu_open';
+        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+        sidebarToggle.setAttribute('aria-label', collapsed ? 'Mở rộng menu' : 'Thu gọn menu');
+        sidebarToggle.title = collapsed ? 'Mở rộng menu' : 'Thu gọn menu';
+        if (persist) {
+            localStorage.setItem('dashboard_sidebar_collapsed', String(collapsed));
+        }
+    }
+
+    setSidebarCollapsed(localStorage.getItem('dashboard_sidebar_collapsed') === 'true', false);
+    sidebarToggle.addEventListener('click', () => {
+        setSidebarCollapsed(sidebar.dataset.collapsed !== 'true');
+    });
 
     document.addEventListener("DOMContentLoaded", async () => {
         try {
@@ -155,6 +249,15 @@
             if (user.vai_tro === 'TENANT') {
                 document.getElementById('menu-tenant').classList.remove('hidden');
                 quickActions.innerHTML = `
+                    <a href="/phong-cua-toi" class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-light transition group flex items-start gap-4">
+                        <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center group-hover:bg-brand group-hover:text-white transition">
+                            <span class="material-symbols-outlined text-[24px]">home_work</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-lg">Phòng đang thuê</h4>
+                            <p class="text-sm text-slate-500 mt-1">Xem thông tin phòng, hợp đồng, hóa đơn và phản hồi</p>
+                        </div>
+                    </a>
                     <a href="/tim-phong" class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-light transition group flex items-start gap-4">
                         <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center group-hover:bg-brand group-hover:text-white transition">
                             <span class="material-symbols-outlined text-[24px]">search</span>
@@ -173,7 +276,31 @@
                             <p class="text-sm text-slate-500 mt-1">Xem lại lịch sử đặt lịch xem phòng</p>
                         </div>
                     </a>
+                    <a href="/phan-hoi-cua-toi" class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-light transition group flex items-start gap-4">
+                        <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center group-hover:bg-brand group-hover:text-white transition">
+                            <span class="material-symbols-outlined text-[24px]">build</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-lg">Báo sự cố phòng</h4>
+                            <p class="text-sm text-slate-500 mt-1">Gửi vấn đề kèm ảnh và theo dõi tiến độ sửa chữa</p>
+                        </div>
+                    </a>
                 `;
+                const contractsResponse = await fetch('/hop-dong/nguoi-thue', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (contractsResponse.status === 401) {
+                    localStorage.removeItem('access_token');
+                    window.location.href = '/dang-nhap';
+                    return;
+                }
+                if (contractsResponse.ok) {
+                    const contracts = await contractsResponse.json();
+                    if (contracts.some(contract => contract.trang_thai === 'ACTIVE')) {
+                        window.location.replace('/phong-cua-toi');
+                        return;
+                    }
+                }
             } else if (user.vai_tro === 'LANDLORD') {
                 document.getElementById('menu-landlord').classList.remove('hidden');
                 quickActions.innerHTML = `
@@ -195,10 +322,28 @@
                             <p class="text-sm text-slate-500 mt-1">Lập hóa đơn điện nước hàng tháng</p>
                         </div>
                     </a>
+                    <a href="/quan-ly-phan-hoi" class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-light transition group flex items-start gap-4">
+                        <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center group-hover:bg-brand group-hover:text-white transition">
+                            <span class="material-symbols-outlined text-[24px]">build</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-lg">Phản hồi sự cố</h4>
+                            <p class="text-sm text-slate-500 mt-1">Ghi nhận và cập nhật tiến độ sửa chữa phòng</p>
+                        </div>
+                    </a>
                 `;
             } else if (user.vai_tro === 'ADMIN') {
                 document.getElementById('menu-admin').classList.remove('hidden');
                 quickActions.innerHTML = `
+                    <a href="/admin-quan-ly-phong" class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-light transition group flex items-start gap-4">
+                        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center group-hover:bg-brand group-hover:text-white transition">
+                            <span class="material-symbols-outlined text-[24px]">apartment</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-lg">Quản lý tin/phòng</h4>
+                            <p class="text-sm text-slate-500 mt-1">Theo dõi, ẩn, khôi phục hoặc gỡ tin đăng</p>
+                        </div>
+                    </a>
                     <a href="/admin-duyet-tin" class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-light transition group flex items-start gap-4">
                         <div class="w-12 h-12 bg-red-50 text-red-600 rounded-xl flex items-center justify-center group-hover:bg-brand group-hover:text-white transition">
                             <span class="material-symbols-outlined text-[24px]">fact_check</span>
@@ -215,9 +360,5 @@
         }
     });
 
-    function dangXuat() {
-        localStorage.removeItem('access_token');
-        window.location.href = '/dang-nhap';
-    }
 </script>
 {% endblock %}

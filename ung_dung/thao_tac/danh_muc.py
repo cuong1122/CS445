@@ -1,7 +1,7 @@
 import re
 import unicodedata
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from ung_dung.co_so_du_lieu.mo_hinh import DanhMuc, LoaiDanhMuc, Phong
 from ung_dung.co_so_du_lieu.luoc_do import TaoDanhMucYeuCau, CapNhatDanhMucYeuCau
@@ -151,9 +151,32 @@ async def lay_tat_ca_danh_muc_admin(phien: AsyncSession) -> list[DanhMuc]:
     ]
 
 
+async def _kiem_tra_khu_vuc_trung(
+    phien: AsyncSession, ten: str, ma_danh_muc_ngoai_tru: int | None = None
+) -> None:
+    ten_chuan_hoa = _chuan_hoa_ten_khu_vuc(ten)
+    await phien.execute(
+        select(func.pg_advisory_xact_lock(0, func.hashtext(f"area:{ten_chuan_hoa}")))
+    )
+
+    truy_van = select(DanhMuc.ten).where(DanhMuc.loai == LoaiDanhMuc.AREA)
+    if ma_danh_muc_ngoai_tru is not None:
+        truy_van = truy_van.where(
+            DanhMuc.ma_danh_muc != ma_danh_muc_ngoai_tru
+        )
+    ket_qua = await phien.execute(truy_van)
+    if any(
+        _chuan_hoa_ten_khu_vuc(ten_hien_co) == ten_chuan_hoa
+        for ten_hien_co in ket_qua.scalars().all()
+    ):
+        raise ValueError("Khu vực này đã tồn tại.")
+
+
 async def tao_danh_muc(phien: AsyncSession, du_lieu: TaoDanhMucYeuCau) -> DanhMuc:
     if du_lieu.loai == LoaiDanhMuc.AREA and not la_khu_vuc_da_nang(du_lieu.ten):
         raise ValueError("Chỉ hỗ trợ các khu vực thuộc Thành phố Đà Nẵng")
+    if du_lieu.loai == LoaiDanhMuc.AREA:
+        await _kiem_tra_khu_vuc_trung(phien, du_lieu.ten)
     moi = DanhMuc(**du_lieu.model_dump())
     phien.add(moi)
     await phien.commit()
@@ -171,6 +194,10 @@ async def cap_nhat_danh_muc(
     if dm:
         if dm.loai == LoaiDanhMuc.AREA and not la_khu_vuc_da_nang(du_lieu.ten):
             raise ValueError("Chỉ hỗ trợ các khu vực thuộc Thành phố Đà Nẵng")
+        if dm.loai == LoaiDanhMuc.AREA:
+            await _kiem_tra_khu_vuc_trung(
+                phien, du_lieu.ten, ma_danh_muc_ngoai_tru=ma_danh_muc
+            )
         dm.ten = du_lieu.ten
         await phien.commit()
         await phien.refresh(dm)

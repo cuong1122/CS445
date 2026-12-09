@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from ung_dung.co_so_du_lieu.mo_hinh import (
     HopDong,
@@ -16,25 +16,40 @@ from ung_dung.co_so_du_lieu.luoc_do import TaoHopDongYeuCau
 async def tao_hop_dong(
     phien: AsyncSession, du_lieu: TaoHopDongYeuCau, ma_chu_tro: int
 ) -> HopDong:
-    # 1. Kiểm tra xem phòng có đúng của chủ trọ này không, đã duyệt và còn trống không
-    ket_qua = await phien.execute(
-        select(Phong).where(
-            Phong.ma_phong == du_lieu.ma_phong, Phong.ma_chu_tro == ma_chu_tro
+    # 1. Tìm phòng theo tên/số phòng hoặc mã cũ, chỉ trong khu trọ của chủ trọ
+    dieu_kien_phong = (Phong.ma_chu_tro == ma_chu_tro)
+    if du_lieu.ma_phong:
+        dieu_kien_phong = dieu_kien_phong & (Phong.ma_phong == du_lieu.ma_phong)
+    elif du_lieu.ten_phong and du_lieu.ten_phong.strip():
+        dieu_kien_phong = (
+            dieu_kien_phong
+            & (func.trim(Phong.ten_phong).ilike(du_lieu.ten_phong.strip()))
         )
+
+    ket_qua = await phien.execute(
+        select(Phong).where(dieu_kien_phong).with_for_update()
     )
     phong = ket_qua.scalar_one_or_none()
 
     if not phong:
-        raise ValueError("Phòng không tồn tại hoặc không thuộc quyền quản lý của bạn.")
+        raise ValueError(
+            "Không tìm thấy phòng theo tên/số phòng trong khu trọ của bạn."
+        )
     if phong.trang_thai_tin_dang != TrangThaiTinDang.APPROVED:
         raise ValueError("Phòng chưa được duyệt, không thể tạo hợp đồng.")
-    if phong.trang_thai_phong == TrangThaiPhong.RENTED:
-        raise ValueError("Phòng này đã được cho thuê.")
-
     # 2. Kiểm tra người thuê tồn tại, đúng vai trò TENANT và đang ACTIVE
-    ket_qua_nt = await phien.execute(
-        select(NguoiDung).where(NguoiDung.ma_nguoi_dung == du_lieu.ma_nguoi_thue)
-    )
+    if du_lieu.sdt_nguoi_thue:
+        ket_qua_nt = await phien.execute(
+            select(NguoiDung).where(
+                NguoiDung.so_dien_thoai == du_lieu.sdt_nguoi_thue
+            )
+        )
+    else:
+        ket_qua_nt = await phien.execute(
+            select(NguoiDung).where(
+                NguoiDung.ma_nguoi_dung == du_lieu.ma_nguoi_thue
+            )
+        )
     nguoi_thue = ket_qua_nt.scalar_one_or_none()
     if (
         not nguoi_thue
@@ -43,8 +58,43 @@ async def tao_hop_dong(
     ):
         raise ValueError("Người thuê không tồn tại hoặc tài khoản không hợp lệ.")
 
-    # 3. Tạo hợp đồng
-    hop_dong_moi = HopDong(**du_lieu.model_dump())
+    # 3. Một người thuê chỉ được nằm trong một hợp đồng ACTIVE tại một thời điểm.
+    ket_qua_hop_dong = await phien.execute(
+        select(HopDong).where(
+            HopDong.ma_nguoi_thue == nguoi_thue.ma_nguoi_dung,
+            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+        )
+    )
+    if ket_qua_hop_dong.scalar_one_or_none():
+        raise ValueError(
+            "Người thuê này đang có hợp đồng đang hiệu lực "
+            "và không thể được thêm vào hợp đồng khác."
+        )
+
+    ket_qua_so_nguoi = await phien.execute(
+        select(func.count(HopDong.ma_hop_dong)).where(
+            HopDong.ma_phong == phong.ma_phong,
+            HopDong.trang_thai == TrangThaiHopDong.ACTIVE,
+        )
+    )
+    so_nguoi_hien_tai = ket_qua_so_nguoi.scalar_one()
+    so_nguoi_toi_da = (
+        phong.so_nguoi_toi_da if phong.so_nguoi_toi_da is not None else 1
+    )
+    if so_nguoi_hien_tai >= so_nguoi_toi_da:
+        raise ValueError(
+            f"Phòng đã đủ sức chứa ({so_nguoi_hien_tai}/{so_nguoi_toi_da} người)."
+        )
+
+    # 4. Tạo hợp đồng cho người thuê; mỗi hợp đồng chiếm một chỗ trong phòng.
+    hop_dong_moi = HopDong(
+        ma_phong=phong.ma_phong,
+        ma_nguoi_thue=nguoi_thue.ma_nguoi_dung,
+        ngay_bat_dau=du_lieu.ngay_bat_dau,
+        ngay_ket_thuc=du_lieu.ngay_ket_thuc,
+        gia_thue_chot=du_lieu.gia_thue_chot,
+        tien_coc_chot=du_lieu.tien_coc_chot,
+    )
     phien.add(hop_dong_moi)
 
     # 4. Cập nhật trạng thái phòng thành RENTED (Đã cho thuê)

@@ -1,4 +1,5 @@
 const token = localStorage.getItem('access_token');
+let maLoaiPhongMacDinh = '';
 if (!token) window.location.href = '/dang-nhap';
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -10,7 +11,11 @@ async function taiDanhMuc() {
     try {
         const resLoai = await fetch('/danh-muc/loai-phong');
         const loaiPhong = await resLoai.json();
-        document.getElementById('loai-phong').innerHTML = loaiPhong.map(item => `<option value="${item.ma_danh_muc}">${item.ten}</option>`).join('');
+        if (!resLoai.ok || loaiPhong.length === 0) {
+            throw new Error('Hệ thống chưa có loại phòng để gán mặc định.');
+        }
+        maLoaiPhongMacDinh = String(loaiPhong[0].ma_danh_muc);
+        document.getElementById('loai-phong').value = maLoaiPhongMacDinh;
 
         const resKhuVuc = await fetch('/danh-muc/khu-vuc');
         const khuVuc = await resKhuVuc.json();
@@ -81,6 +86,7 @@ function moFormDangTin() {
     document.getElementById('modal-tieu-de').innerText = "Đăng tin cho thuê phòng";
     document.getElementById('form-phong').reset();
     document.getElementById('phong-id-sua').value = ""; // Xóa ID cũ nếu có
+    document.getElementById('loai-phong').value = maLoaiPhongMacDinh;
     document.getElementById('anh-phong').parentElement.style.display = 'block';
     document.getElementById('modal-dang-tin').classList.remove('hidden');
     document.getElementById('modal-dang-tin').classList.add('flex');
@@ -98,6 +104,7 @@ function moFormSua(maPhong) {
 
     document.getElementById('modal-tieu-de').innerText = "Chỉnh sửa thông tin phòng";
     document.getElementById('phong-id-sua').value = phong.ma_phong; // Gắn ID vào form ẩn
+    document.getElementById('loai-phong').value = phong.ma_loai_phong;
     
     // Điền dữ liệu cũ vào form
     document.getElementById('tieu-de').value = phong.tieu_de;
@@ -120,11 +127,14 @@ async function xuLyDangTin(event) {
     event.preventDefault();
     const btnSubmit = event.target.querySelector('button[type="submit"]');
     const originalText = btnSubmit.innerHTML;
-    btnSubmit.innerHTML = `<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang xử lý...`;
-    btnSubmit.disabled = true;
-
     const maPhongSua = document.getElementById('phong-id-sua').value;
     const isEdit = maPhongSua !== "";
+    if (!document.getElementById('loai-phong').value) {
+        thongBao('error', 'Không có loại phòng mặc định. Vui lòng liên hệ quản trị viên.');
+        return;
+    }
+    btnSubmit.innerHTML = `<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang xử lý...`;
+    btnSubmit.disabled = true;
 
     const duLieu = {
         ma_loai_phong: parseInt(document.getElementById('loai-phong').value),

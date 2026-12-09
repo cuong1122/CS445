@@ -32,7 +32,12 @@ async def update_trang_thai(
             status_code=400, detail="Bạn không thể tự khóa/xóa chính mình!"
         )
 
-    ket_qua = await cap_nhat_trang_thai_nguoi_dung(phien, ma_nguoi_dung, trang_thai)
+    try:
+        ket_qua = await cap_nhat_trang_thai_nguoi_dung(
+            phien, ma_nguoi_dung, trang_thai
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     if not ket_qua:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
     return ket_qua

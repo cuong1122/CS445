@@ -116,6 +116,7 @@ class Phong(CoSoMoHinh):
     danh_sach_anh = relationship(
         "AnhPhong", backref="phong", cascade="all, delete-orphan"
     )
+    ten_phong: Mapped[str] = mapped_column(String(200), nullable=False, default="")
     tieu_de: Mapped[str] = mapped_column(String(200), nullable=False)
     mo_ta: Mapped[str | None] = mapped_column(Text, nullable=True)
     dia_chi: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -298,6 +299,9 @@ class ChiPhi(CoSoMoHinh):
     ngay_thanh_toan: Mapped[datetime | None] = mapped_column(
         DateTime, nullable=True
     )  # Null = chưa thanh toán
+    trang_thai_thanh_toan: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="UNPAID"
+    )
     ngay_tao: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
     )
@@ -346,6 +350,39 @@ class DanhGia(CoSoMoHinh):
     )
     ngay_tao: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
+    )
+
+
+class TrangThaiPhanHoiPhong(str, enum.Enum):
+    NEW = "NEW"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    RESOLVED = "RESOLVED"
+
+
+class PhanHoiPhong(CoSoMoHinh):
+    __tablename__ = "phan_hoi_phong"
+
+    ma_phan_hoi: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    ma_hop_dong: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("hop_dong.ma_hop_dong"), nullable=False
+    )
+    noi_dung: Mapped[str] = mapped_column(Text, nullable=False)
+    duong_dan_anh: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    trang_thai: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="NEW", server_default="NEW"
+    )
+    ngay_tao: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    ngay_cap_nhat: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_phan_hoi_phong_hop_dong", "ma_hop_dong"),
+        Index("idx_phan_hoi_phong_trang_thai", "trang_thai", "ngay_tao"),
     )
 
 
